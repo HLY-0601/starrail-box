@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+starrail-box 数据构建脚本
+从本地 StarRailRes 仓库提取角色图鉴数据，生成 dist/ 静态站点。
+
+用法：
+    python3 build.py [StarRailRes 路径]
+
+默认数据源：脚本上级目录的 StarRailRes
+输出：./dist（index.html + data.js + assets/）
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_SRC = os.path.normpath(os.path.join(ROOT, "..", "StarRailRes"))
+LANG = "cn"
+
+# 详情页展示的技能类型与顺序
+SKILL_ORDER = ["普攻", "战技", "终结技", "天赋", "秘技"]
+
+
+def load_json(src: str, *parts: str):
+    with open(os.path.join(src, "index_new", LANG, *parts), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def clean_text(s: str) -> str:
+    if not s:
+        return ""
+    # 去掉富文本颜色标签 <color=...>...</color>
+    s = re.sub(r"</?color[^>]*>", "", s)
+    # 去掉数值占位 #1[i]% 这类标记，保留可读文字
+    s = re.sub(r"#\d+\[[^\]]*\](%?)", r"\1", s)
+    s = re.sub(r"#\d+", "", s)
+    return s.strip()
+
+
+def git_version(src: str) -> str:
+    try:
+        msg = subprocess.check_output(
+            ["git", "-C", src, "log", "-1", "--format=%s"],
+            stderr=subprocess.DEVNULL, text=True, timeout=10,
+        ).strip()
+        m = re.search(r"version\s+([0-9.]+)", msg, re.I)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return "unknown"
+
+
+def main():
+    src = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SRC)
+    if not os.path.isdir(os.path.join(src, "index_new")):
+        sys.exit(f"找不到 StarRailRes 数据目录：{src}")
+
+    dist = os.path.join(ROOT, "dist")
+    assets_dst = os.path.join(dist, "assets")
+    if os.path.isdir(dist):
+        shutil.rmtree(dist)
+    os.makedirs(assets_dst, exist_ok=True)
+
+    characters = load_json(src, "characters.json")
+    skills = load_json(src, "character_skills.json")
+    paths = load_json(src, "paths.json")
+    elements = load_json(src, "elements.json")
+    try:
+        nicknames = load_json(src, "nickname.json").get("characters", {})
+    except FileNotFoundError:
+        nicknames = {}
+
+    used_assets: set[str] = set()
+
+    def use(rel: str | None) -> str:
+        """登记一个需要拷贝的仓库内资源，返回站点内相对路径。"""
+        if not rel:
+            return ""
+        rel = rel.replace("\\", "/")
+        if os.path.exists(os.path.join(src, rel)):
+            used_assets.add(rel)
+            return "assets/" + rel
+        return ""
+
+    path_map = {}
+    for pid, p in paths.items():
+        path_map[pid] = {"name": p.get("name", pid), "icon": use(p.get("icon"))}
+
+    element_map = {}
+    for eid, e in elements.items():
+        element_map[eid] = {
+            "name": e.get("name", eid),
+            "color": e.get("color", "#FFFFFF"),
+            "icon": use(e.get("icon")),
+        }
+
+    out_chars = []
+    skipped_placeholder = 0
+    # 星级降序、同星级按 ID
+    for cid, c in sorted(
+        characters.items(),
+        key=lambda kv: (-int(kv[1].get("rarity", 0)), kv[0]),
+    ):
+        name = c.get("name", cid)
+        aliases = []
+        if "NICKNAME" in name:
+            # 开拓者分性别/命途的占位名，用 nickname 字典还原
+            candidates = [
+                n for n in nicknames.get(cid, []) if "NICKNAME" not in n
+            ]
+            if not candidates:
+                skipped_placeholder += 1
+                continue
+            name = candidates[0]
+            aliases = candidates[1:]
+        else:
+            aliases = [
+                n for n in nicknames.get(cid, [])
+                if n != name and "NICKNAME" not in n
+            ]
+
+        char_skills = []
+        picked = []
+        for sid in c.get("skills", []):
+            s = skills.get(sid)
+            if not s:
+                continue
+            t = s.get("type_text") or ""
+            if t in SKILL_ORDER:
+                picked.append((SKILL_ORDER.index(t), s))
+        # 兜底：新类型（忆灵技等）按原顺序补到 5 个
+        if len(picked) < 4:
+            exist = {id(s) for _, s in picked}
+            for sid in c.get("skills", []):
+                s = skills.get(sid)
+                if s and id(s) not in exist and s.get("type_text"):
+                    picked.append((len(SKILL_ORDER), s))
+                    exist.add(id(s))
+                if len(picked) >= 5:
+                    break
+        picked.sort(key=lambda x: x[0])
+
+        for _, s in picked[:5]:
+            char_skills.append({
+                "type": s.get("type_text", ""),
+                "name": s.get("name", ""),
+                "desc": clean_text(s.get("simple_desc") or s.get("desc", "")),
+                "icon": use(s.get("icon")),
+            })
+
+        out_chars.append({
+            "id": cid,
+            "name": name,
+            "aliases": aliases,
+            "rarity": c.get("rarity", 0),
+            "path": c.get("path", ""),
+            "element": c.get("element", ""),
+            "icon": use(c.get("icon")),
+            "skills": char_skills,
+        })
+
+    data = {
+        "version": git_version(src),
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "source": "Mar-7th/StarRailRes",
+        "paths": path_map,
+        "elements": element_map,
+        "characters": out_chars,
+    }
+
+    # 拷贝资源
+    missing = 0
+    for rel in sorted(used_assets):
+        src_file = os.path.join(src, rel)
+        dst_file = os.path.join(assets_dst, rel)
+        os.makedirs(os.path.dirname(dst_file), exist_ok=True)
+        shutil.copy2(src_file, dst_file)
+
+    # data.js（内联赋值，file:// 直接打开也不会有 fetch 跨域问题）
+    with open(os.path.join(dist, "data.js"), "w", encoding="utf-8") as f:
+        f.write("window.SR_DATA = ")
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(";\n")
+
+    # 拷贝页面与字体许可
+    for name in ("index.html", "font.css", "OFL.txt"):
+        src_file = os.path.join(ROOT, name)
+        if os.path.exists(src_file):
+            shutil.copy2(src_file, os.path.join(dist, name))
+
+    total_size = sum(
+        os.path.getsize(os.path.join(dp, fn))
+        for dp, _, fns in os.walk(dist) for fn in fns
+    )
+    print(f"角色 {len(out_chars)} 名（跳过未实装占位 {skipped_placeholder} 个）")
+    print(f"资源 {len(used_assets)} 个，缺失 {missing}")
+    print(f"产物目录 {dist}（{total_size / 1e6:.1f} MB）")
+
+
+if __name__ == "__main__":
+    main()
