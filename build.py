@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 starrail-box 数据构建脚本
-从本地 StarRailRes 仓库提取角色图鉴数据，生成 dist/ 静态站点。
+从本地 StarRailRes 仓库提取图鉴数据，生成 dist/ 静态站点。
 
 用法：
     python3 build.py [StarRailRes 路径]
@@ -24,6 +24,8 @@ LANG = "cn"
 
 # 详情页展示的技能类型与顺序
 SKILL_ORDER = ["普攻", "战技", "终结技", "天赋", "秘技"]
+# 遗器部位顺序
+PIECE_ORDER = ["HEAD", "HAND", "BODY", "FOOT"]
 
 
 def load_json(src: str, *parts: str):
@@ -40,6 +42,31 @@ def clean_text(s: str) -> str:
     s = re.sub(r"#\d+\[[^\]]*\](%?)", r"\1", s)
     s = re.sub(r"#\d+", "", s)
     return s.strip()
+
+
+def render_desc(desc: str, params) -> str:
+    """把 #1[i]% / #2[f1]% 占位换成实际数值（取叠影 1 阶的参数）。"""
+    if not desc:
+        return ""
+
+    def repl(m):
+        idx = int(m.group(1)) - 1
+        spec = m.group(2)
+        if idx < 0 or idx >= len(params):
+            return "?"
+        v = params[idx]
+        after = m.string[m.end():m.end() + 1]
+        if after == "%":
+            pct = v * 100
+            if spec == "i":
+                return str(int(round(pct)))
+            digits = int(spec[1:])
+            return f"{pct:.{digits}f}"
+        if abs(v - round(v)) < 1e-9:
+            return str(int(round(v)))
+        return f"{v:.4f}".rstrip("0").rstrip(".")
+
+    return re.sub(r"#(\d+)\[(i|f\d+)\]", repl, desc).strip()
 
 
 def git_version(src: str) -> str:
@@ -69,6 +96,11 @@ def main():
 
     characters = load_json(src, "characters.json")
     skills = load_json(src, "character_skills.json")
+    ranks_all = load_json(src, "character_ranks.json")
+    light_cones = load_json(src, "light_cones.json")
+    lc_ranks = load_json(src, "light_cone_ranks.json")
+    relic_sets = load_json(src, "relic_sets.json")
+    relics = load_json(src, "relics.json")
     paths = load_json(src, "paths.json")
     elements = load_json(src, "elements.json")
     try:
@@ -100,6 +132,7 @@ def main():
             "icon": use(e.get("icon")),
         }
 
+    # ===== 角色 =====
     out_chars = []
     skipped_placeholder = 0
     # 星级降序、同星级按 ID
@@ -154,6 +187,19 @@ def main():
                 "icon": use(s.get("icon")),
             })
 
+        char_ranks = []
+        for rid in c.get("ranks", []):
+            rr = ranks_all.get(rid)
+            if not rr:
+                continue
+            char_ranks.append({
+                "rank": rr.get("rank", 0),
+                "name": rr.get("name", ""),
+                "desc": clean_text(rr.get("desc", "")),
+                "icon": use(rr.get("icon")),
+            })
+        char_ranks.sort(key=lambda x: x["rank"])
+
         out_chars.append({
             "id": cid,
             "name": name,
@@ -163,6 +209,53 @@ def main():
             "element": c.get("element", ""),
             "icon": use(c.get("icon")),
             "skills": char_skills,
+            "ranks": char_ranks,
+        })
+
+    # ===== 光锥 =====
+    out_lcs = []
+    for lid, lc in sorted(
+        light_cones.items(),
+        key=lambda kv: (-int(kv[1].get("rarity", 0)), kv[0]),
+    ):
+        r = lc_ranks.get(lid, {})
+        params = (r.get("params") or [[]])[0]
+        out_lcs.append({
+            "id": lid,
+            "name": lc.get("name", lid),
+            "rarity": lc.get("rarity", 0),
+            "path": lc.get("path", ""),
+            "icon": use(lc.get("icon")),
+            "skill": r.get("skill", ""),
+            "desc": render_desc(r.get("desc", ""), params),
+        })
+
+    # ===== 遗器套装 =====
+    pieces_by_set: dict[str, dict[str, dict]] = {}
+    for rel in relics.values():
+        sid = rel.get("set_id", "")
+        t = rel.get("type", "")
+        slot = pieces_by_set.setdefault(sid, {})
+        if t and t not in slot:
+            slot[t] = {
+                "type": t,
+                "name": rel.get("name", ""),
+                "icon": use(rel.get("icon")),
+            }
+
+    out_sets = []
+    for sid, s in sorted(
+        relic_sets.items(),
+        key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0,
+    ):
+        slot = pieces_by_set.get(sid, {})
+        pieces = [slot[t] for t in PIECE_ORDER if t in slot]
+        out_sets.append({
+            "id": sid,
+            "name": s.get("name", sid),
+            "icon": use(s.get("icon")),
+            "desc": s.get("desc", []),
+            "pieces": pieces,
         })
 
     data = {
@@ -172,6 +265,8 @@ def main():
         "paths": path_map,
         "elements": element_map,
         "characters": out_chars,
+        "lightCones": out_lcs,
+        "relicSets": out_sets,
     }
 
     # 拷贝资源
@@ -199,6 +294,7 @@ def main():
         for dp, _, fns in os.walk(dist) for fn in fns
     )
     print(f"角色 {len(out_chars)} 名（跳过未实装占位 {skipped_placeholder} 个）")
+    print(f"光锥 {len(out_lcs)} 张，遗器套装 {len(out_sets)} 套")
     print(f"资源 {len(used_assets)} 个，缺失 {missing}")
     print(f"产物目录 {dist}（{total_size / 1e6:.1f} MB）")
 
