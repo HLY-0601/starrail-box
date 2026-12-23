@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星穹铁道 · 角色图鉴</title>
+<link rel="stylesheet" href="font.css">
+<style>
+  :root {
+    --bg: #0e1218;
+    --surface: #151b23;
+    --surface-2: #1b222c;
+    --line: #27303d;
+    --line-strong: #354150;
+    --text: #e7ecf2;
+    --muted: #9aa7b6;
+    --faint: #697585;
+    --r5: #d9b877;
+    --r4: #c3a6dd;
+    --radius: 12px;
+    --space: clamp(1rem, 2.4vw, 2rem);
+    --font: "Figtree", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+            "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  img { display: block; }
+
+  .app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 3vw, 2.5rem) var(--space) 3rem;
+  }
+
+  /* ===== 顶部：标题 + 数据范围 ===== */
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .masthead h1 {
+    font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem);
+    font-weight: 610;
+    letter-spacing: -.01em;
+    margin: 0;
+  }
+  .scope {
+    color: var(--faint);
+    font-size: .875rem;
+    margin: 0;
+  }
+
+  /* ===== 筛选工具条 ===== */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem .75rem;
+    padding: .85rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 1.25rem;
+  }
+  .search {
+    position: relative;
+    flex: 1 1 200px;
+    min-width: 180px;
+  }
+  .search svg {
+    position: absolute;
+    left: .7rem; top: 50%;
+    transform: translateY(-50%);
+    width: 16px; height: 16px;
+    stroke: var(--faint);
+    pointer-events: none;
+  }
+  .search input {
+    width: 100%;
+    padding: .55rem .8rem .55rem 2.15rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    outline: none;
+    font-size: .9rem;
+  }
+  .search input:focus { border-color: var(--line-strong); }
+  .search input::placeholder { color: var(--faint); }
+
+  select {
+    padding: .55rem 2rem .55rem .75rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: .875rem;
+    color: var(--muted);
+    cursor: pointer;
+    outline: none;
+  }
+  select:focus { border-color: var(--line-strong); }
+
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .seg button {
+    padding: .55rem .85rem;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: .875rem;
+    cursor: pointer;
+    border-right: 1px solid var(--line);
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .count {
+    margin-left: auto;
+    color: var(--faint);
+    font-size: .82rem;
+    white-space: nowrap;
+  }
+
+  /* ===== 主区域：网格 + 详情栏 ===== */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  @media (min-width: 1020px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 380px; }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: .75rem;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    padding: .85rem .6rem .7rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    text-align: center;
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .card:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+  .card[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--el, #fff) 55%, var(--line));
+    background: color-mix(in srgb, var(--el, #fff) 8%, var(--surface));
+  }
+  .card img.avatar {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+  .card .c-name {
+    font-size: .92rem;
+    font-weight: 560;
+  }
+  .card .c-meta {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+  }
+  .card .c-meta img { width: 16px; height: 16px; }
+  .stars { font-size: .72rem; letter-spacing: .05em; }
+  .stars.r5 { color: var(--r5); }
+  .stars.r4 { color: var(--r4); }
+
+  .empty-grid {
+    grid-column: 1 / -1;
+    padding: 3.5rem 1rem;
+    text-align: center;
+    color: var(--faint);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+  }
+  .empty-grid button {
+    margin-top: .9rem;
+    padding: .5rem 1.1rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .875rem;
+  }
+
+  /* ===== 详情检查器 ===== */
+  .inspector {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+  }
+  @media (min-width: 1020px) {
+    .inspector { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow-y: auto; }
+  }
+
+  .inspector .close-sheet {
+    display: none;
+    position: absolute;
+    top: .9rem; right: .9rem;
+    width: 34px; height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .detail-empty {
+    padding: 3rem .5rem;
+    text-align: center;
+    color: var(--faint);
+    font-size: .9rem;
+  }
+
+  .d-head {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 1.1rem;
+  }
+  .d-head img {
+    width: 76px; height: 76px;
+    border-radius: 18px;
+    object-fit: cover;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .d-title h2 { margin: 0 0 .35rem; font-size: 1.3rem; font-weight: 610; }
+  .d-tags { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
+  .d-tag {
+    display: inline-flex; align-items: center; gap: .3rem;
+    color: var(--muted); font-size: .82rem;
+  }
+  .d-tag img { width: 16px; height: 16px; }
+  .d-tag .stars { font-size: .78rem; }
+
+  .skill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
+  .skill {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: .7rem;
+    padding-top: .85rem;
+    border-top: 1px solid var(--line);
+  }
+  .skill:first-child { border-top: 0; padding-top: 0; }
+  .skill img {
+    width: 38px; height: 38px;
+    border-radius: 9px;
+    padding: 5px;
+    background: color-mix(in srgb, var(--el, #fff) 15%, var(--surface-2));
+  }
+  .skill .s-top {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: .3rem .6rem;
+    margin-bottom: .25rem;
+  }
+  .skill .s-name { font-weight: 560; font-size: .92rem; }
+  .skill .s-type { color: var(--faint); font-size: .75rem; }
+  .skill .s-desc {
+    margin: 0;
+    color: var(--muted);
+    font-size: .83rem;
+    line-height: 1.6;
+  }
+
+  .backdrop {
+    display: none;
+  }
+
+  /* 手机端：详情变底部弹层 */
+  @media (max-width: 1019px) {
+    .inspector {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      max-height: 82vh;
+      overflow-y: auto;
+      border-radius: 18px 18px 0 0;
+      z-index: 30;
+      visibility: hidden;
+      transform: translateY(105%);
+      transition: transform .24s ease, visibility 0s linear .24s;
+      padding: 1.4rem 1.2rem 2rem;
+    }
+    .inspector.open {
+      visibility: visible;
+      transform: translateY(0);
+      transition: transform .24s ease;
+    }
+    .inspector .close-sheet { display: block; }
+    .backdrop.show {
+      display: block;
+      position: fixed; inset: 0;
+      background: rgba(5, 8, 12, .6);
+      z-index: 20;
+    }
+  }
+
+  footer {
+    margin-top: 2.5rem;
+    color: var(--faint);
+    font-size: .78rem;
+    line-height: 1.7;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <h1 class="ts-title">角色图鉴</h1>
+    <p class="scope" id="scope">数据加载中…</p>
+  </header>
+
+  <section class="toolbar" aria-label="筛选角色">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.2-3.2"></path>
+      </svg>
+      <input id="q" type="search" placeholder="搜索角色名" autocomplete="off" aria-label="搜索角色名">
+    </label>
+
+    <select id="f-path" aria-label="按命途筛选">
+      <option value="">全部命途</option>
+    </select>
+    <select id="f-element" aria-label="按属性筛选">
+      <option value="">全部属性</option>
+    </select>
+
+    <div class="seg" role="group" aria-label="按星级筛选">
+      <button type="button" data-r="" aria-pressed="true">全部</button>
+      <button type="button" data-r="5" aria-pressed="false">5★</button>
+      <button type="button" data-r="4" aria-pressed="false">4★</button>
+    </div>
+
+    <span class="count" id="count" aria-live="polite"></span>
+  </section>
+
+  <main class="layout">
+    <section class="grid" id="grid" aria-label="角色列表"></section>
+
+    <div class="backdrop" id="backdrop"></div>
+    <aside class="inspector" id="inspector" aria-label="角色详情">
+      <button class="close-sheet" id="close-sheet" aria-label="关闭详情">✕</button>
+      <div class="detail-empty" id="detail-empty">选择一名角色，查看技能详情。</div>
+      <div id="detail-body" hidden></div>
+    </aside>
+  </main>
+
+  <footer>
+    数据来自开源项目 StarRailRes（游戏版本 <span id="ver">—</span>），素材版权归米哈游所有，本站仅用于非商用粉丝查询。
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.SR_DATA;
+  if (!D) {
+    document.getElementById("scope").textContent = "数据文件缺失，请先运行 build.py。";
+    return;
+  }
+
+  var state = { q: "", path: "", element: "", rarity: "", selected: null };
+  var lastTrigger = null;
+
+  var grid = document.getElementById("grid");
+  var countEl = document.getElementById("count");
+  var scopeEl = document.getElementById("scope");
+  var inspector = document.getElementById("inspector");
+  var backdrop = document.getElementById("backdrop");
+  var emptyEl = document.getElementById("detail-empty");
+  var bodyEl = document.getElementById("detail-body");
+
+  scopeEl.textContent = "共 " + D.characters.length + " 名角色 · 数据版本 " + D.version;
+  document.getElementById("ver").textContent = D.version;
+
+  // 填充筛选器
+  fillSelect("f-path", D.paths, "name");
+  fillSelect("f-element", D.elements, "name");
+
+  function fillSelect(id, map, labelKey) {
+    var sel = document.getElementById(id);
+    Object.keys(map).forEach(function (key) {
+      var o = document.createElement("option");
+      o.value = key;
+      o.textContent = map[key][labelKey] || key;
+      sel.appendChild(o);
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function stars(r) {
+    return '<span class="stars r' + r + '">' + "★".repeat(r) + "</span>";
+  }
+
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    return D.characters.filter(function (c) {
+      if (state.path && c.path !== state.path) return false;
+      if (state.element && c.element !== state.element) return false;
+      if (state.rarity && String(c.rarity) !== state.rarity) return false;
+      if (q) {
+        var hay = c.name.toLowerCase();
+        if (c.aliases && c.aliases.length) hay += " " + c.aliases.join(" ").toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderGrid() {
+    var list = filtered();
+    countEl.textContent = "显示 " + list.length + " / " + D.characters.length;
+    grid.innerHTML = "";
+
+    if (!list.length) {
+      var empty = document.createElement("div");
+      empty.className = "empty-grid";
+      empty.innerHTML = "<p>没有符合条件的角色。</p>";
+      var reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "清空筛选";
+      reset.addEventListener("click", resetFilters);
+      empty.appendChild(reset);
+      grid.appendChild(empty);
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    list.forEach(function (c) {
+      var p = D.paths[c.path] || {};
+      var e = D.elements[c.element] || {};
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card";
+      btn.dataset.id = c.id;
+      btn.setAttribute("aria-pressed", state.selected === c.id ? "true" : "false");
+      btn.style.setProperty("--el", e.color || "#fff");
+      btn.innerHTML =
+        '<img class="avatar" src="' + esc(c.icon) + '" alt="">' +
+        '<span class="c-name">' + esc(c.name) + "</span>" +
+        '<span class="c-meta">' +
+          (e.icon ? '<img src="' + esc(e.icon) + '" alt="' + esc(e.name) + '" title="' + esc(e.name) + '">' : "") +
+          (p.icon ? '<img src="' + esc(p.icon) + '" alt="' + esc(p.name) + '" title="' + esc(p.name) + '">' : "") +
+          stars(c.rarity) +
+        "</span>";
+      btn.addEventListener("click", function () { select(c.id, btn); });
+      frag.appendChild(btn);
+    });
+    grid.appendChild(frag);
+  }
+
+  function select(id, trigger) {
+    state.selected = id;
+    lastTrigger = trigger || grid.querySelector('[data-id="' + id + '"]');
+    var c = D.characters.find(function (x) { return x.id === id; });
+    if (!c) return;
+
+    grid.querySelectorAll(".card").forEach(function (el) {
+      el.setAttribute("aria-pressed", el.dataset.id === id ? "true" : "false");
+    });
+
+    var p = D.paths[c.path] || {};
+    var e = D.elements[c.element] || {};
+
+    emptyEl.hidden = true;
+    bodyEl.hidden = false;
+    inspector.style.setProperty("--el", e.color || "#fff");
+
+    var skills = (c.skills || []).map(function (s) {
+      return '<li class="skill">' +
+        (s.icon ? '<img src="' + esc(s.icon) + '" alt="">' : '<span></span>') +
+        "<div>" +
+          '<div class="s-top">' +
+            '<span class="s-name">' + esc(s.name) + "</span>" +
+            '<span class="s-type">' + esc(s.type) + "</span>" +
+          "</div>" +
+          '<p class="s-desc">' + esc(s.desc) + "</p>" +
+        "</div>" +
+      "</li>";
+    }).join("");
+
+    bodyEl.innerHTML =
+      '<div class="d-head">' +
+        '<img src="' + esc(c.icon) + '" alt="' + esc(c.name) + '">' +
+        '<div class="d-title">' +
+          "<h2>" + esc(c.name) + "</h2>" +
+          '<div class="d-tags">' +
+            '<span class="d-tag">' + stars(c.rarity) + "</span>" +
+            (e.name ? '<span class="d-tag">' + (e.icon ? '<img src="' + esc(e.icon) + '" alt="">' : "") + esc(e.name) + "</span>" : "") +
+            (p.name ? '<span class="d-tag">' + (p.icon ? '<img src="' + esc(p.icon) + '" alt="">' : "") + esc(p.name) + "</span>" : "") +
+          "</div>" +
+        "</div>" +
+      "</div>" +
+      '<ul class="skill-list">' + skills + "</ul>";
+
+    if (history.replaceState) history.replaceState(null, "", "#" + id);
+
+    if (window.matchMedia("(max-width: 1019px)").matches) {
+      inspector.classList.add("open");
+      backdrop.classList.add("show");
+      document.getElementById("close-sheet").focus();
+    }
+  }
+
+  function closeSheet() {
+    inspector.classList.remove("open");
+    backdrop.classList.remove("show");
+    if (lastTrigger) { try { lastTrigger.focus(); } catch (e) {} }
+  }
+
+  function resetFilters() {
+    state.q = ""; state.path = ""; state.element = ""; state.rarity = "";
+    document.getElementById("q").value = "";
+    document.getElementById("f-path").value = "";
+    document.getElementById("f-element").value = "";
+    document.querySelectorAll(".seg button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.r === "" ? "true" : "false");
+    });
+    renderGrid();
+  }
+
+  // 事件
+  document.getElementById("q").addEventListener("input", function (ev) {
+    state.q = ev.target.value; renderGrid();
+  });
+  document.getElementById("f-path").addEventListener("change", function (ev) {
+    state.path = ev.target.value; renderGrid();
+  });
+  document.getElementById("f-element").addEventListener("change", function (ev) {
+    state.element = ev.target.value; renderGrid();
+  });
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.rarity = b.dataset.r;
+      document.querySelectorAll(".seg button").forEach(function (x) {
+        x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      });
+      renderGrid();
+    });
+  });
+  document.getElementById("close-sheet").addEventListener("click", closeSheet);
+  backdrop.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && inspector.classList.contains("open")) closeSheet();
+  });
+
+  renderGrid();
+
+  // 支持 #角色ID 直接打开详情
+  var initial = (location.hash || "").replace("#", "");
+  if (initial && D.characters.some(function (c) { return c.id === initial; })) {
+    var card = grid.querySelector('[data-id="' + initial + '"]');
+    if (card) select(initial, card);
+  }
+})();
+</script>
+</body>
+</html>
