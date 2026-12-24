@@ -369,6 +369,31 @@
     background: var(--surface-2);
   }
 
+  .bonus-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem .5rem;
+  }
+  .bonus {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .38rem .55rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: .78rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .bonus img { width: 20px; height: 20px; flex: none; }
+  .bonus .b-val {
+    margin-left: .1rem;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 560;
+  }
+
   .backdrop {
     display: none;
   }
@@ -455,7 +480,7 @@
       <div class="backdrop" id="c-backdrop"></div>
       <aside class="inspector" id="c-inspector" aria-label="角色详情">
         <button class="close-sheet" id="c-close" aria-label="关闭详情">✕</button>
-        <div class="detail-empty" id="c-empty">选择一名角色，查看技能与星魂。</div>
+        <div class="detail-empty" id="c-empty">选择一名角色，查看技能、行迹与星魂。</div>
         <div id="c-body" hidden></div>
       </aside>
     </div>
@@ -697,6 +722,15 @@
       return skillItem(r.name, "星魂 " + r.rank, r.desc, r.icon);
     }).join("");
 
+    var traces = (c.traces || []).map(function (t) {
+      return skillItem(t.name, "", t.desc, t.icon);
+    }).join("");
+
+    var bonus = (c.bonus || []).map(function (b) {
+      return '<span class="bonus">' + (b.icon ? '<img src="' + esc(b.icon) + '" alt="">' : "") +
+        "<span>" + esc(b.name) + '</span><span class="b-val">+' + esc(b.value) + "</span></span>";
+    }).join("");
+
     body.innerHTML =
       '<div class="d-head">' +
         '<img src="' + esc(c.icon) + '" alt="' + esc(c.name) + '">' +
@@ -709,6 +743,8 @@
         "</div>" +
       "</div>" +
       (skills ? '<h3 class="d-sec">技能</h3><ul class="skill-list">' + skills + "</ul>" : "") +
+      (traces ? '<h3 class="d-sec">行迹 · 额外能力</h3><ul class="skill-list">' + traces + "</ul>" : "") +
+      (bonus ? '<h3 class="d-sec">行迹 · 属性加成</h3><div class="bonus-grid">' + bonus + "</div>" : "") +
       (ranks ? '<h3 class="d-sec">星魂</h3><ul class="skill-list">' + ranks + "</ul>" : "");
 
     if (history.replaceState) history.replaceState(null, "", "#" + id);
