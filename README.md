@@ -1,7 +1,7 @@
 # starrail-box
 
 崩坏：星穹铁道静态粉丝图鉴站，数据来自 [Mar-7th/StarRailRes](https://github.com/Mar-7th/StarRailRes)。
-纯原生 HTML/CSS/JS，无构建框架。v3 起按「光遇站 shiguang-box」的模式加上了 PWA 离线、哈希路由深链、换装面板和更新记录。
+纯原生 HTML/CSS/JS，无构建框架。v3 起按「光遇站 shiguang-box」的模式加上了 PWA 离线、哈希路由深链、换装面板和更新记录；v3.1 起加入参考 ios_liquid_glass_ui_motion 的液态玻璃弹簧动效。
 
 包含三个分页：
 
@@ -32,6 +32,7 @@ cd dist && python3 -m http.server 8080
 - **主题换装**（右上角滑杆按钮）：外观（深空 / 浅色 / 跟随系统，默认深空）、6 个主色、卡片质感（描边 / 柔和 / 玻璃）、圆角（小 / 中 / 大）。保存在 localStorage `sr_theme_v1`，首屏绘制前就套用，不闪；多个标签页之间自动同步。
 - **更新记录**：页头版本徽标与页脚「更新记录」可打开弹窗查看。
 - **手机端详情弹层**：底部抽屉，可点遮罩、点 ×、按 Esc，或按住顶部横条往下拉关闭。
+- **液态玻璃动效（v3.1）**：`js/motion.js` 用 4 阶 Runge-Kutta 弹簧驱动——卡片和按钮悬停有轻微视差、按下回弹；页签下划线和筛选分段是带弹簧的滑动胶囊；三个搜索框有弹性收放的清空按钮。换装选「玻璃」卡片质感会启用磨砂 + 顶部高光 + 背景光晕。系统开了「减少动态效果」时自动退化为静态位置。
 
 ## 从数据仓库重新构建
 
@@ -73,7 +74,8 @@ starrail-box/
 │   ├── changelog.js    # 更新记录数据
 │   ├── router.js       # 哈希路由解析/生成
 │   ├── theme.js        # 主题换装与跨标签同步
-│   └── app.js          # 视图、筛选、详情、弹层拖拽、SW 注册
+│   ├── app.js          # 视图、筛选、详情、弹层拖拽、SW 注册
+│   └── motion.js       # 液态玻璃弹簧动效（按压/视差/滑块/清空按钮）
 ├── icons/              # 应用图标 192/512/apple-touch/favicon
 ├── font.css / OFL.txt  # Figtree 字体（Taste Skill，OFL 许可）
 └── dist/               # 构建产物，可直接打包部署

@@ -4,9 +4,9 @@
    - 导航请求：网络优先，断网回退缓存里的 index.html
    - dist/assets 下的游戏图标：缓存优先，用到才缓存（首次访问后离线可看）
    - 其他同源静态资源：先用缓存，后台顺手更新
-   改了壳文件后，把 CACHE_VERSION 加 1（例如 v3.0.0 → v3.0.1）
+   改了壳文件后，把 CACHE_VERSION 加 1（例如 v3.1.0 → v3.1.1）
    ============================================================ */
-const CACHE_VERSION = "v3.0.0";
+const CACHE_VERSION = "v3.1.0";
 const CACHE_NAME = "starrail-box-" + CACHE_VERSION;
 
 const SHELL_ASSETS = [
@@ -20,6 +20,7 @@ const SHELL_ASSETS = [
   "js/router.js",
   "js/theme.js",
   "js/app.js",
+  "js/motion.js",
   "data.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
