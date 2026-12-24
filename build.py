@@ -162,26 +162,34 @@ def main():
 
         char_skills = []
         picked = []
+        seen_skill = set()
         for sid in c.get("skills", []):
             s = skills.get(sid)
             if not s:
                 continue
             t = s.get("type_text") or ""
-            if t in SKILL_ORDER:
+            desc = s.get("simple_desc") or s.get("desc") or ""
+            sig = (t, s.get("name", ""))
+            if t in SKILL_ORDER and desc.strip() and s.get("name", "") not in ("取消",) and sig not in seen_skill:
+                seen_skill.add(sig)
                 picked.append((SKILL_ORDER.index(t), s))
-        # 兜底：新类型（忆灵技等）按原顺序补到 5 个
+        # 兜底：新类型（忆灵技等）按原顺序补到 4 个
         if len(picked) < 4:
-            exist = {id(s) for _, s in picked}
             for sid in c.get("skills", []):
                 s = skills.get(sid)
-                if s and id(s) not in exist and s.get("type_text"):
+                if not s:
+                    continue
+                t = s.get("type_text") or ""
+                desc = s.get("simple_desc") or s.get("desc") or ""
+                sig = (t, s.get("name", ""))
+                if t and desc.strip() and sig not in seen_skill:
+                    seen_skill.add(sig)
                     picked.append((len(SKILL_ORDER), s))
-                    exist.add(id(s))
-                if len(picked) >= 5:
+                if len(picked) >= 4:
                     break
         picked.sort(key=lambda x: x[0])
 
-        for _, s in picked[:5]:
+        for _, s in picked:
             char_skills.append({
                 "type": s.get("type_text", ""),
                 "name": s.get("name", ""),
