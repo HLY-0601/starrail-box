@@ -12,7 +12,7 @@
     return;
   }
   var ROUTER = window.SR_ROUTER;
-  var APP_VERSION = "3.0";
+  var APP_VERSION = "3.4";
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -40,7 +40,7 @@
   }
 
   function isMobile() {
-    return window.matchMedia("(max-width: 1019px)").matches;
+    return window.matchMedia("(max-width: 1199px)").matches;
   }
 
   function emptyBlock(onReset) {
@@ -76,15 +76,82 @@
     backdrop.classList.remove("show");
   }
 
-  // ===== 顶部信息 =====
+  // ===== 顶部信息与左右侧栏 =====
   $("scope").textContent =
     "共 " + D.characters.length + " 名角色 · " + D.lightCones.length + " 张光锥 · " +
     D.relicSets.length + " 套遗器 · 数据版本 " + D.version;
   $("ver").textContent = D.version;
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  (function initSideInfo() {
+    var map = {
+      "stat-chars": D.characters.length, "stat-cones": D.lightCones.length, "stat-relics": D.relicSets.length,
+      "side-c-count": D.characters.length, "side-l-count": D.lightCones.length, "side-r-count": D.relicSets.length
+    };
+    Object.keys(map).forEach(function (id) { if ($(id)) $(id).textContent = map[id]; });
+    ["side-version", "side-version-right"].forEach(function (id) {
+      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.4";
+    });
+
+    var box = $("side-featured");
+    if (!box) return;
+    var featured = [
+      { view: "chars", id: "1514" }, { view: "chars", id: "1515" },
+      { view: "cones", id: "23066" }, { view: "cones", id: "23067" }
+    ];
+    var html = featured.map(function (f) {
+      var list = f.view === "chars" ? D.characters : D.lightCones;
+      var item = list.find(function (x) { return x.id === f.id; });
+      if (!item) return "";
+      var pathName = (D.paths[item.path] && D.paths[item.path].name) || item.path || "";
+      var sub = (f.view === "chars" ? "联动角色" : "联动光锥") + (pathName ? " · " + pathName : "");
+      return '<button type="button" class="side-quick" data-view="' + f.view + '" data-id="' + esc(f.id) + '">' +
+        '<img src="' + esc(item.icon) + '" alt="">' +
+        '<span class="sq-main"><span class="sq-name">' + esc(item.name) + '</span>' +
+        '<span class="sq-sub">' + esc(sub) + "</span></span>" +
+        '<span class="sq-arrow" aria-hidden="true">›</span></button>';
+    }).join("");
+    box.innerHTML = html;
+    box.querySelectorAll(".side-quick").forEach(function (b) {
+      b.addEventListener("click", function () { ROUTER.navigate(b.dataset.view, b.dataset.id); });
+    });
+  })();
+
+  (function initSidePanels() {
+    var KEY = "sr_side_v1";
+    var state = { left: true, right: true };
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+      if (saved.left === false) state.left = false;
+      if (saved.right === false) state.right = false;
+    } catch (e) {}
+    function apply() {
+      document.documentElement.classList.toggle("side-panels-on", state.left);
+      document.documentElement.classList.toggle("side-dash-on", state.right);
+    }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+    apply();
+    document.querySelectorAll("[data-close-side]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state[b.dataset.closeSide] = false; save(); apply();
+      });
+    });
+    if ($("side-reopen-left")) $("side-reopen-left").addEventListener("click", function () {
+      state.left = true; save(); apply();
+    });
+    if ($("side-reopen-right")) $("side-reopen-right").addEventListener("click", function () {
+      state.right = true; save(); apply();
+    });
+  })();
+
+  if ($("banner-close")) $("banner-close").addEventListener("click", function () {
+    var b = $("info-banner");
+    if (b) b.hidden = true;
+  });
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".nav-tab"));
   var views = { chars: $("view-chars"), cones: $("view-cones"), relics: $("view-relics") };
   var VIEW_TITLE = { chars: "角色", cones: "光锥", relics: "遗器" };
+  var PAGE_TITLE = { chars: "角色图鉴", cones: "光锥图鉴", relics: "遗器图鉴" };
   var activeView = "chars";
 
   function setView(name) {
@@ -92,6 +159,7 @@
     tabs.forEach(function (t) {
       t.setAttribute("aria-selected", t.dataset.view === name ? "true" : "false");
     });
+    if ($("page-title")) $("page-title").textContent = PAGE_TITLE[name] || "图鉴";
     activeView = name;
   }
 
@@ -492,6 +560,10 @@
       var item = dataset.find(function (x) { return x.id === id; });
       if (item) itemName = item.name;
     }
+    document.querySelectorAll(".side-quick").forEach(function (b) {
+      var on = b.dataset.view === view && b.dataset.id === id;
+      if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    });
     document.title = (itemName ? itemName + " · " : "") + VIEW_TITLE[view] + " · 星穹铁道图鉴";
 
     if (focusAfterRoute && document.contains(focusAfterRoute) && !isMobile()) {
@@ -552,9 +624,11 @@
         "</li>";
     }).join("");
     function openLog() { if (modal.showModal) modal.showModal(); else modal.setAttribute("open", ""); }
-    ["open-log", "open-log-foot"].forEach(function (id) {
-      var b = $(id);
-      if (b) b.addEventListener("click", openLog);
+    var seen = [];
+    document.querySelectorAll("#open-log, #open-log-foot, [data-open-log]").forEach(function (b) {
+      if (seen.indexOf(b) !== -1) return;
+      seen.push(b);
+      b.addEventListener("click", openLog);
     });
     modal.querySelectorAll("[data-close]").forEach(function (b) {
       b.addEventListener("click", function () { modal.close(); });

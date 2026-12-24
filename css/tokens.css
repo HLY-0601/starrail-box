@@ -1,59 +1,75 @@
 /* ============================================================
-   星穹铁道图鉴 · 设计变量（参考光遇站：主题换装 + 深浅色）
-   --accent / --radius 由 js/theme.js 按用户设置在运行时覆盖，
-   data-theme / data-card 由 <head> 里的预涂脚本提前写入防止闪烁。
+   星穹铁道图鉴 · 设计变量
+   界面壳参考 Voidborn（光遇站）：浅灰紫背景、白卡片、群青主色。
+   --accent / --radius 由 js/theme.js 按用户设置在运行时覆盖；
+   data-theme / data-card 由 <head> 里的预涂脚本提前写入，避免闪烁。
    ============================================================ */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --font: "Figtree", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
           "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
-  --radius: 12px;
-  --radius-sm: 8px;
-  --radius-lg: 18px;
-  --accent: #d9b877;
+  --radius: 15px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
 
-  --bg: #0e1218;
-  --surface: #151b23;
-  --surface-2: #1b222c;
-  --line: #27303d;
-  --line-strong: #354150;
-  --text: #e7ecf2;
-  --muted: #9aa7b6;
-  --faint: #697585;
+  --accent: #26428B;
+  --accent-bg: color-mix(in srgb, var(--accent) 11%, transparent);
 
-  --r5: #d9b877;
-  --r4: #c3a6dd;
-  --r3: #7fb4d6;
+  --bg: #F4F3F8;
+  --surface: #FFFFFF;
+  --surface-2: #ECECF4;
+  --line: rgba(60, 60, 67, 0.12);
+  --line-strong: rgba(60, 60, 67, 0.24);
+  --text: #1C1C1E;
+  --muted: #6B6B73;
+  --faint: #8A8A93;
 
-  --shadow-soft: 0 10px 28px rgba(0, 0, 0, .32);
-  --scrim: rgba(4, 7, 11, .62);
+  --r5: #A8792A;
+  --r4: #7D62A8;
+  --r3: #3F7EA8;
+
+  --shadow-soft: 0 6px 20px rgba(35, 40, 70, 0.08);
+  --shadow-card: 0 1px 3px rgba(25, 30, 55, 0.06);
+  --scrim: rgba(18, 18, 26, 0.42);
+
+  --side-bg: #FCFCFF;
+  --dock-bg: rgba(255, 255, 255, 0.78);
 }
 
-html[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f3efe6;
-  --surface: #fffcf6;
-  --surface-2: #ece6d9;
-  --line: #ddd5c4;
-  --line-strong: #c9bfa9;
-  --text: #1f2430;
-  --muted: #5d6572;
-  --faint: #8a8f99;
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --accent: #7C93E8;
+  --accent-bg: color-mix(in srgb, var(--accent) 16%, transparent);
 
-  --r5: #a8792a;
-  --r4: #7d62a8;
-  --r3: #3f7ea8;
+  --bg: #111528;
+  --surface: #1A1F35;
+  --surface-2: #242B47;
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.26);
+  --text: #F2F2F7;
+  --muted: #A6A6B0;
+  --faint: #7E7E8A;
 
-  --shadow-soft: 0 10px 26px rgba(60, 45, 20, .12);
-  --scrim: rgba(30, 24, 14, .38);
+  --r5: #E0C07E;
+  --r4: #C3A6DD;
+  --r3: #7FB4D6;
+
+  --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.2);
+  --scrim: rgba(4, 7, 11, 0.66);
+
+  --side-bg: #151A2E;
+  --dock-bg: rgba(26, 31, 53, 0.8);
 }
 
 /* 卡片质感：玻璃（半透明 + 背景模糊） */
 html[data-theme="dark"][data-card="glass"] {
-  --surface: rgba(21, 27, 35, .68);
-  --surface-2: rgba(27, 34, 44, .78);
+  --surface: rgba(26, 31, 53, 0.66);
+  --surface-2: rgba(36, 43, 71, 0.78);
+  --side-bg: rgba(21, 26, 46, 0.86);
 }
 html[data-theme="light"][data-card="glass"] {
-  --surface: rgba(255, 252, 246, .70);
-  --surface-2: rgba(236, 230, 217, .80);
+  --surface: rgba(255, 255, 255, 0.68);
+  --surface-2: rgba(236, 236, 244, 0.82);
+  --side-bg: rgba(252, 252, 255, 0.82);
 }

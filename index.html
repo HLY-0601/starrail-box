@@ -1,35 +1,51 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark" data-card="line">
+<html lang="zh-CN" data-theme="light" data-card="soft" class="side-panels-on side-dash-on">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>星穹铁道图鉴</title>
 <meta name="description" content="崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥与遗器套装。纯静态，可离线安装。">
-<meta name="theme-color" content="#0e1218">
+<meta name="theme-color" content="#F4F3F8">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="星铁图鉴">
 <script>
-/* 首屏绘制前先套用换装设置（与 js/theme.js 同一个 localStorage key），避免闪一下原色 */
+/* 首屏绘制前套用换装设置、左右面板开关（与 js/theme.js、js/app.js 同一份 localStorage key），避免闪烁 */
 (function () {
+  var r = document.documentElement;
   try {
     var t = JSON.parse(localStorage.getItem("sr_theme_v1") || "{}") || {};
-    var r = document.documentElement;
-    var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : "dark";
+    var mqDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : (t.mode === "auto" ? (mqDark ? "dark" : "light") : "light");
     r.setAttribute("data-theme", mode);
-    r.setAttribute("data-card", (t.card === "soft" || t.card === "glass") ? t.card : "line");
-    var radii = { sm: 8, md: 12, lg: 18 };
-    var rad = radii[t.radius] || 12;
+    r.setAttribute("data-card", (t.card === "line" || t.card === "soft" || t.card === "glass") ? t.card : "soft");
+    var radii = { sm: 10, md: 15, lg: 20 };
+    var rad = radii[t.radius] || 15;
     r.style.setProperty("--radius", rad + "px");
-    r.style.setProperty("--radius-sm", Math.max(4, rad - 4) + "px");
-    r.style.setProperty("--radius-lg", (rad + 6) + "px");
-    var acc = { gold: "#d9b877", blue: "#7f96ff", jade: "#58b89c", sakura: "#e08ab0", ember: "#eb9460", violet: "#a593f5" };
-    r.style.setProperty("--accent", acc[t.accent] || "#d9b877");
-  } catch (e) {}
+    r.style.setProperty("--radius-sm", Math.max(6, rad - 5) + "px");
+    r.style.setProperty("--radius-lg", (rad + 5) + "px");
+    var acc = {
+      blue: { light: "#26428B", dark: "#7C93E8" },
+      gold: { light: "#94701F", dark: "#D9B877" },
+      jade: { light: "#2F7F6B", dark: "#58B89C" },
+      sakura: { light: "#A9537C", dark: "#E08AB0" },
+      ember: { light: "#B45F2D", dark: "#EB9460" },
+      violet: { light: "#6F56B8", dark: "#A593F5" }
+    };
+    var a = acc[t.accent] || acc.blue;
+    r.style.setProperty("--accent", a[mode] || a.light);
+    var s = JSON.parse(localStorage.getItem("sr_side_v1") || "{}") || {};
+    r.classList.toggle("side-panels-on", s.left !== false);
+    r.classList.toggle("side-dash-on", s.right !== false);
+  } catch (e) {
+    r.setAttribute("data-theme", "light");
+    r.setAttribute("data-card", "soft");
+    r.style.setProperty("--accent", "#26428B");
+  }
 })();
 </script>
 <link rel="stylesheet" href="font.css">
@@ -37,30 +53,98 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div class="app">
-  <header class="masthead">
-    <div class="masthead-left">
-      <div class="title-line">
-        <h1 class="ts-title">星穹铁道图鉴</h1>
-        <button class="ver-pill" id="open-log" type="button" title="更新记录">v3.3</button>
-      </div>
-      <p class="scope" id="scope">数据加载中…</p>
+<aside id="side-left" class="side-panel side-left" aria-label="图鉴导航">
+  <div class="side-panel-title">
+    <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    图鉴导航
+    <button class="side-panel-close" type="button" data-close-side="left" aria-label="收起图鉴导航" title="收起">×</button>
+  </div>
+  <div class="side-group-title">图鉴</div>
+  <nav class="side-nav" aria-label="图鉴分类">
+    <button class="nav-tab side-link" type="button" data-view="chars" aria-selected="true">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
+      <span>角色图鉴</span><span class="side-count" id="side-c-count">97</span>
+    </button>
+    <button class="nav-tab side-link" type="button" data-view="cones" aria-selected="false">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      <span>光锥图鉴</span><span class="side-count" id="side-l-count">174</span>
+    </button>
+    <button class="nav-tab side-link" type="button" data-view="relics" aria-selected="false">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg>
+      <span>遗器图鉴</span><span class="side-count" id="side-r-count">64</span>
+    </button>
+  </nav>
+  <div class="side-sep"></div>
+  <div class="side-group-title">工具</div>
+  <nav class="side-nav" aria-label="工具">
+    <button class="side-link" type="button" data-open-log>
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+      <span>更新记录</span>
+    </button>
+    <button class="side-link" type="button" data-open-theme>
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>显示设置</span>
+    </button>
+  </nav>
+  <div class="side-version" id="side-version">数据版本 —<br>星穹铁道图鉴 v3.4</div>
+</aside>
+
+<aside id="side-right" class="side-panel side-right" aria-label="数据速览">
+  <div class="side-panel-title">
+    <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+    数据速览
+    <button class="side-panel-close" type="button" data-close-side="right" aria-label="收起数据速览" title="收起">×</button>
+  </div>
+  <section class="side-card">
+    <h3>图鉴数据</h3>
+    <div class="side-stats">
+      <div class="side-stat"><b id="stat-chars">97</b><span>角色</span></div>
+      <div class="side-stat"><b id="stat-cones">174</b><span>光锥</span></div>
+      <div class="side-stat"><b id="stat-relics">64</b><span>遗器</span></div>
     </div>
-    <div class="masthead-right">
-      <button class="icon-btn" id="open-theme" type="button" aria-label="换装" title="换装">
+  </section>
+  <section class="side-card">
+    <h3>4.8 联动</h3>
+    <p class="side-note">2026-12-23 上线，持续至 2 月 1 日。艾莲、耀嘉音与两张联动光锥已收录。</p>
+    <div class="side-quick-list" id="side-featured"></div>
+  </section>
+  <section class="side-card">
+    <h3>数据来源</h3>
+    <p class="side-note">StarRailRes 索引 + DimbreathBot/TurnBasedGameData 4.8 原始表校对，图标取自 BWIKI。</p>
+  </section>
+  <div class="side-version" id="side-version-right">数据版本 —<br>星穹铁道图鉴 v3.4</div>
+</aside>
+
+<button class="side-reopen-btn" id="side-reopen-left" type="button" title="显示图鉴导航" aria-label="显示图鉴导航">☰</button>
+<button class="side-reopen-btn side-reopen-right" id="side-reopen-right" type="button" title="显示数据速览" aria-label="显示数据速览">◫</button>
+
+<div class="app">
+<div class="app-inner">
+  <header class="page-head">
+    <h1 id="page-title">角色图鉴</h1>
+    <div class="page-head-actions">
+      <button class="ver-pill" id="open-log" data-open-log type="button" title="更新记录">v3.4 · 更新记录</button>
+      <button class="icon-btn" id="open-theme" data-open-theme type="button" aria-label="显示设置" title="显示设置">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"></path>
           <circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle>
         </svg>
       </button>
-      <nav class="tabs" role="tablist" aria-label="图鉴分类">
-        <button class="tab" role="tab" type="button" data-view="chars" aria-selected="true">角色</button>
-        <button class="tab" role="tab" type="button" data-view="cones" aria-selected="false">光锥</button>
-        <button class="tab" role="tab" type="button" data-view="relics" aria-selected="false">遗器</button>
-        <span class="tab-ink" aria-hidden="true"></span>
-      </nav>
     </div>
   </header>
+
+  <div class="info-banner" id="info-banner" role="status">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+    <p id="scope">数据加载中…</p>
+    <button type="button" class="banner-close" id="banner-close" aria-label="关闭提示">×</button>
+  </div>
+
+  <details class="intro-card">
+    <summary>图鉴使用说明</summary>
+    <div class="intro-body">
+      角色支持按命途、属性、星级与名称 / 外号筛选；光锥支持命途与星级筛选；遗器可按套装或部件名搜索。桌面端点击卡片在右侧查看详情，窄屏从底部弹出，可下拉关闭。数据版本 4.8.0，共 97 名角色、174 张光锥、64 套遗器。
+    </div>
+  </details>
 
   <!-- ================= 角色 ================= -->
   <section class="view" id="view-chars" role="tabpanel" aria-label="角色图鉴">
@@ -166,43 +250,67 @@
   <footer>
     <span>数据来自开源项目 StarRailRes（游戏版本 <span id="ver">—</span>），素材版权归米哈游所有，本站仅用于非商用粉丝查询。</span>
     <span class="foot-dot">·</span>
-    <button class="link-btn" id="open-log-foot" type="button">更新记录</button>
+    <button class="link-btn" id="open-log-foot" data-open-log type="button">更新记录</button>
     <span class="foot-dot">·</span>
-    <span>v3.3</span>
+    <span>v3.4</span>
   </footer>
 </div>
+</div>
 
-<!-- ================= 换装 ================= -->
-<dialog class="modal" id="theme-modal" aria-label="换装">
+<nav class="site-dock" aria-label="快捷导航">
+  <button class="nav-tab dock-item" type="button" data-view="chars" aria-selected="true">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg></span>
+    <span class="dock-label">角色</span>
+  </button>
+  <button class="nav-tab dock-item dock-sub" type="button" data-view="cones" aria-selected="false">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+    <span class="dock-label">光锥</span>
+  </button>
+  <button class="nav-tab dock-item dock-sub" type="button" data-view="relics" aria-selected="false">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg></span>
+    <span class="dock-label">遗器</span>
+  </button>
+  <button class="dock-item" type="button" data-open-log>
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg></span>
+    <span class="dock-label">更新记录</span>
+  </button>
+  <button class="dock-item" type="button" data-open-theme>
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></svg></span>
+    <span class="dock-label">显示设置</span>
+  </button>
+</nav>
+
+<!-- ================= 显示设置 ================= -->
+<dialog class="modal" id="theme-modal" aria-label="显示设置">
   <div class="modal-inner">
     <div class="modal-head">
-      <h2>换装</h2>
+      <h2>显示设置</h2>
       <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
     </div>
     <div class="t-row">
       <div class="t-label">外观<small>跟随系统，或固定深浅色</small></div>
       <div class="t-ctrl" data-group="mode" role="group" aria-label="外观">
+        <button class="chip" type="button" data-val="light" aria-pressed="true">浅色</button>
+        <button class="chip" type="button" data-val="dark" aria-pressed="false">深空</button>
         <button class="chip" type="button" data-val="auto" aria-pressed="false">跟随系统</button>
-        <button class="chip" type="button" data-val="dark" aria-pressed="true">深空</button>
-        <button class="chip" type="button" data-val="light" aria-pressed="false">浅色</button>
       </div>
     </div>
     <div class="t-row">
-      <div class="t-label">主色<small>页签下划线、选中项与焦点</small></div>
+      <div class="t-label">主色<small>选中项、焦点与提示条</small></div>
       <div class="t-ctrl" data-group="accent" role="group" aria-label="主色">
-        <button class="swatch" type="button" data-val="gold" style="--sw:#d9b877" aria-label="星金" aria-pressed="true"></button>
-        <button class="swatch" type="button" data-val="blue" style="--sw:#7f96ff" aria-label="群青" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="jade" style="--sw:#58b89c" aria-label="青玉" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="sakura" style="--sw:#e08ab0" aria-label="樱粉" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="ember" style="--sw:#eb9460" aria-label="焰橙" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="violet" style="--sw:#a593f5" aria-label="星紫" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="blue" style="--sw:#26428B" aria-label="群青" aria-pressed="true"></button>
+        <button class="swatch" type="button" data-val="gold" style="--sw:#94701F" aria-label="星金" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="jade" style="--sw:#2F7F6B" aria-label="青玉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="sakura" style="--sw:#A9537C" aria-label="樱粉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="ember" style="--sw:#B45F2D" aria-label="焰橙" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="violet" style="--sw:#6F56B8" aria-label="星紫" aria-pressed="false"></button>
       </div>
     </div>
     <div class="t-row">
       <div class="t-label">卡片质感</div>
       <div class="t-ctrl" data-group="card" role="group" aria-label="卡片质感">
-        <button class="chip" type="button" data-val="line" aria-pressed="true">描边</button>
-        <button class="chip" type="button" data-val="soft" aria-pressed="false">柔和</button>
+        <button class="chip" type="button" data-val="line" aria-pressed="false">描边</button>
+        <button class="chip" type="button" data-val="soft" aria-pressed="true">柔和</button>
         <button class="chip" type="button" data-val="glass" aria-pressed="false">玻璃</button>
       </div>
     </div>
