@@ -336,11 +336,15 @@ def main():
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
 
-    # 拷贝页面与字体许可
-    for name in ("index.html", "font.css", "OFL.txt"):
+    # 拷贝页面、样式脚本与 PWA 资源
+    for name in ("index.html", "font.css", "OFL.txt", "manifest.json", "service-worker.js"):
         src_file = os.path.join(ROOT, name)
         if os.path.exists(src_file):
             shutil.copy2(src_file, os.path.join(dist, name))
+    for folder in ("css", "js", "icons"):
+        src_dir = os.path.join(ROOT, folder)
+        if os.path.isdir(src_dir):
+            shutil.copytree(src_dir, os.path.join(dist, folder), dirs_exist_ok=True)
 
     total_size = sum(
         os.path.getsize(os.path.join(dp, fn))
