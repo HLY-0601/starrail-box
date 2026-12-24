@@ -1,455 +1,64 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark" data-card="line">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>星穹铁道图鉴</title>
+<meta name="description" content="崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥与遗器套装。纯静态，可离线安装。">
+<meta name="theme-color" content="#0e1218">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星铁图鉴">
+<script>
+/* 首屏绘制前先套用换装设置（与 js/theme.js 同一个 localStorage key），避免闪一下原色 */
+(function () {
+  try {
+    var t = JSON.parse(localStorage.getItem("sr_theme_v1") || "{}") || {};
+    var r = document.documentElement;
+    var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : "dark";
+    r.setAttribute("data-theme", mode);
+    r.setAttribute("data-card", (t.card === "soft" || t.card === "glass") ? t.card : "line");
+    var radii = { sm: 8, md: 12, lg: 18 };
+    var rad = radii[t.radius] || 12;
+    r.style.setProperty("--radius", rad + "px");
+    r.style.setProperty("--radius-sm", Math.max(4, rad - 4) + "px");
+    r.style.setProperty("--radius-lg", (rad + 6) + "px");
+    var acc = { gold: "#d9b877", blue: "#7f96ff", jade: "#58b89c", sakura: "#e08ab0", ember: "#eb9460", violet: "#a593f5" };
+    r.style.setProperty("--accent", acc[t.accent] || "#d9b877");
+  } catch (e) {}
+})();
+</script>
 <link rel="stylesheet" href="font.css">
-<style>
-  :root {
-    --bg: #0e1218;
-    --surface: #151b23;
-    --surface-2: #1b222c;
-    --line: #27303d;
-    --line-strong: #354150;
-    --text: #e7ecf2;
-    --muted: #9aa7b6;
-    --faint: #697585;
-    --r5: #d9b877;
-    --r4: #c3a6dd;
-    --r3: #7fb4d6;
-    --radius: 12px;
-    --space: clamp(1rem, 2.4vw, 2rem);
-    --font: "Figtree", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-            "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
-  }
-
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
-  button, input, select { font: inherit; color: inherit; }
-  img { display: block; }
-
-  .app {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: clamp(1.25rem, 3vw, 2.5rem) var(--space) 3rem;
-  }
-
-  /* ===== 顶部：标题 + 视图切换 ===== */
-  .masthead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: .75rem 1.5rem;
-    margin-bottom: 1.25rem;
-  }
-  .masthead-left { display: flex; flex-direction: column; gap: .3rem; }
-  .masthead h1 {
-    font-size: clamp(1.35rem, 1rem + 1.4vw, 2rem);
-    font-weight: 610;
-    letter-spacing: -.01em;
-    margin: 0;
-  }
-  .scope {
-    color: var(--faint);
-    font-size: .875rem;
-    margin: 0;
-  }
-  .tabs {
-    display: inline-flex;
-    gap: 1.4rem;
-    border-bottom: 1px solid var(--line);
-  }
-  .tab {
-    background: none;
-    border: 0;
-    padding: .45rem 0 .6rem;
-    color: var(--muted);
-    font-size: .95rem;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-  }
-  .tab:hover { color: var(--text); }
-  .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
-  .tab:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-
-  /* ===== 筛选工具条 ===== */
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .6rem .75rem;
-    padding: .85rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    margin-bottom: 1.25rem;
-  }
-  .search {
-    position: relative;
-    flex: 1 1 200px;
-    min-width: 180px;
-  }
-  .search svg {
-    position: absolute;
-    left: .7rem; top: 50%;
-    transform: translateY(-50%);
-    width: 16px; height: 16px;
-    stroke: var(--faint);
-    pointer-events: none;
-  }
-  .search input {
-    width: 100%;
-    padding: .55rem .8rem .55rem 2.15rem;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    outline: none;
-    font-size: .9rem;
-  }
-  .search input:focus { border-color: var(--line-strong); }
-  .search input::placeholder { color: var(--faint); }
-
-  select {
-    padding: .55rem 2rem .55rem .75rem;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    font-size: .875rem;
-    color: var(--muted);
-    cursor: pointer;
-    outline: none;
-  }
-  select:focus { border-color: var(--line-strong); }
-
-  .seg {
-    display: inline-flex;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .seg button {
-    padding: .55rem .85rem;
-    background: transparent;
-    border: 0;
-    color: var(--muted);
-    font-size: .875rem;
-    cursor: pointer;
-    border-right: 1px solid var(--line);
-  }
-  .seg button:last-child { border-right: 0; }
-  .seg button[aria-pressed="true"] {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-
-  .count {
-    margin-left: auto;
-    color: var(--faint);
-    font-size: .82rem;
-    white-space: nowrap;
-  }
-
-  /* ===== 主区域：网格 + 详情栏 ===== */
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-    align-items: start;
-  }
-  @media (min-width: 1020px) {
-    .layout { grid-template-columns: minmax(0, 1fr) 380px; }
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-    gap: .75rem;
-  }
-  .grid.relic-grid {
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  }
-
-  .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: .4rem;
-    padding: .85rem .6rem .7rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    cursor: pointer;
-    text-align: center;
-    transition: transform .16s ease, border-color .16s ease, background .16s ease;
-  }
-  .card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
-  .card:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-  .card[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--el, #fff) 55%, var(--line));
-    background: color-mix(in srgb, var(--el, #fff) 8%, var(--surface));
-  }
-  .card img.avatar {
-    width: 84px; height: 84px;
-    border-radius: 50%;
-    object-fit: cover;
-    background: var(--surface-2);
-  }
-  .card img.square {
-    width: 84px; height: 84px;
-    border-radius: 14px;
-    object-fit: cover;
-    background: var(--surface-2);
-  }
-  .card .c-name {
-    font-size: .92rem;
-    font-weight: 560;
-  }
-  .relic-card .c-name { font-size: .84rem; }
-  .card .c-meta {
-    display: flex;
-    align-items: center;
-    gap: .35rem;
-  }
-  .card .c-meta img { width: 16px; height: 16px; }
-  .card .relic-meta { color: var(--faint); font-size: .72rem; }
-  .stars { font-size: .72rem; letter-spacing: .05em; }
-  .stars.r5 { color: var(--r5); }
-  .stars.r4 { color: var(--r4); }
-  .stars.r3 { color: var(--r3); }
-
-  .empty-grid {
-    grid-column: 1 / -1;
-    padding: 3.5rem 1rem;
-    text-align: center;
-    color: var(--faint);
-    border: 1px dashed var(--line);
-    border-radius: var(--radius);
-  }
-  .empty-grid button {
-    margin-top: .9rem;
-    padding: .5rem 1.1rem;
-    background: var(--surface-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: .875rem;
-  }
-
-  /* ===== 详情检查器 ===== */
-  .inspector {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 1.4rem;
-  }
-  @media (min-width: 1020px) {
-    .inspector { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow-y: auto; }
-  }
-
-  .inspector .close-sheet {
-    display: none;
-    position: absolute;
-    top: .9rem; right: .9rem;
-    width: 34px; height: 34px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface-2);
-    color: var(--muted);
-    cursor: pointer;
-    font-size: 1rem;
-    line-height: 1;
-  }
-
-  .detail-empty {
-    padding: 3rem .5rem;
-    text-align: center;
-    color: var(--faint);
-    font-size: .9rem;
-  }
-
-  .d-head {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    margin-bottom: 1.1rem;
-  }
-  .d-head img {
-    width: 76px; height: 76px;
-    border-radius: 18px;
-    object-fit: cover;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-  }
-  .d-title h2 { margin: 0 0 .35rem; font-size: 1.3rem; font-weight: 610; }
-  .d-tags { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
-  .d-tag {
-    display: inline-flex; align-items: center; gap: .3rem;
-    color: var(--muted); font-size: .82rem;
-  }
-  .d-tag img { width: 16px; height: 16px; }
-  .d-tag .stars { font-size: .78rem; }
-
-  .d-sec {
-    margin: 1.3rem 0 .75rem;
-    font-size: .78rem;
-    font-weight: 600;
-    color: var(--faint);
-    letter-spacing: .04em;
-  }
-  .d-sec:first-of-type { margin-top: .2rem; }
-
-  .skill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
-  .skill {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr);
-    gap: .7rem;
-    padding-top: .85rem;
-    border-top: 1px solid var(--line);
-  }
-  .skill:first-child { border-top: 0; padding-top: 0; }
-  .skill img {
-    width: 38px; height: 38px;
-    border-radius: 9px;
-    padding: 5px;
-    background: color-mix(in srgb, var(--el, #fff) 15%, var(--surface-2));
-  }
-  .skill .s-top {
-    display: flex; flex-wrap: wrap; align-items: baseline;
-    gap: .3rem .6rem;
-    margin-bottom: .25rem;
-  }
-  .skill .s-name { font-weight: 560; font-size: .92rem; }
-  .skill .s-type { color: var(--faint); font-size: .75rem; }
-  .skill .s-desc {
-    margin: 0;
-    color: var(--muted);
-    font-size: .83rem;
-    line-height: 1.6;
-  }
-  .skill.relic-eff { grid-template-columns: 54px minmax(0, 1fr); }
-  .piece-num {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 54px; height: 38px;
-    border-radius: 9px;
-    background: var(--surface-2);
-    color: var(--muted);
-    font-size: .72rem;
-  }
-
-  .lc-skill-name { margin: 0 0 .35rem; font-weight: 560; font-size: .95rem; }
-
-  .pieces {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .6rem;
-  }
-  .piece {
-    display: flex; flex-direction: column; align-items: center; gap: .35rem;
-    text-align: center;
-    font-size: .72rem;
-    color: var(--muted);
-  }
-  .piece img {
-    width: 56px; height: 56px;
-    border-radius: 12px;
-    background: var(--surface-2);
-  }
-
-  .bonus-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .45rem .5rem;
-  }
-  .bonus {
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-    padding: .38rem .55rem;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    font-size: .78rem;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .bonus img { width: 20px; height: 20px; flex: none; }
-  .bonus .b-val {
-    margin-left: .1rem;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-    font-weight: 560;
-  }
-
-  .backdrop {
-    display: none;
-  }
-
-  /* 手机端：详情变底部弹层 */
-  @media (max-width: 1019px) {
-    .inspector {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      max-height: 82vh;
-      overflow-y: auto;
-      border-radius: 18px 18px 0 0;
-      z-index: 30;
-      visibility: hidden;
-      transform: translateY(105%);
-      transition: transform .24s ease, visibility 0s linear .24s;
-      padding: 1.4rem 1.2rem 2rem;
-    }
-    .inspector.open {
-      visibility: visible;
-      transform: translateY(0);
-      transition: transform .24s ease;
-    }
-    .inspector .close-sheet { display: block; }
-    .backdrop.show {
-      display: block;
-      position: fixed; inset: 0;
-      background: rgba(5, 8, 12, .6);
-      z-index: 20;
-    }
-  }
-
-  footer {
-    margin-top: 2.5rem;
-    color: var(--faint);
-    font-size: .78rem;
-    line-height: 1.7;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; animation: none !important; }
-  }
-</style>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div class="app">
   <header class="masthead">
     <div class="masthead-left">
-      <h1 class="ts-title">星穹铁道图鉴</h1>
+      <div class="title-line">
+        <h1 class="ts-title">星穹铁道图鉴</h1>
+        <button class="ver-pill" id="open-log" type="button" title="更新记录">v3.0</button>
+      </div>
       <p class="scope" id="scope">数据加载中…</p>
     </div>
-    <nav class="tabs" role="tablist" aria-label="图鉴分类">
-      <button class="tab" role="tab" type="button" data-view="chars" aria-selected="true">角色</button>
-      <button class="tab" role="tab" type="button" data-view="cones" aria-selected="false">光锥</button>
-      <button class="tab" role="tab" type="button" data-view="relics" aria-selected="false">遗器</button>
-    </nav>
+    <div class="masthead-right">
+      <button class="icon-btn" id="open-theme" type="button" aria-label="换装" title="换装">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"></path>
+          <circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle>
+        </svg>
+      </button>
+      <nav class="tabs" role="tablist" aria-label="图鉴分类">
+        <button class="tab" role="tab" type="button" data-view="chars" aria-selected="true">角色</button>
+        <button class="tab" role="tab" type="button" data-view="cones" aria-selected="false">光锥</button>
+        <button class="tab" role="tab" type="button" data-view="relics" aria-selected="false">遗器</button>
+      </nav>
+    </div>
   </header>
 
   <!-- ================= 角色 ================= -->
@@ -479,6 +88,7 @@
       <section class="grid" id="c-grid" aria-label="角色列表"></section>
       <div class="backdrop" id="c-backdrop"></div>
       <aside class="inspector" id="c-inspector" aria-label="角色详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <button class="close-sheet" id="c-close" aria-label="关闭详情">✕</button>
         <div class="detail-empty" id="c-empty">选择一名角色，查看技能、行迹与星魂。</div>
         <div id="c-body" hidden></div>
@@ -511,6 +121,7 @@
       <section class="grid" id="l-grid" aria-label="光锥列表"></section>
       <div class="backdrop" id="l-backdrop"></div>
       <aside class="inspector" id="l-inspector" aria-label="光锥详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <button class="close-sheet" id="l-close" aria-label="关闭详情">✕</button>
         <div class="detail-empty" id="l-empty">选择一张光锥，查看技能效果。</div>
         <div id="l-body" hidden></div>
@@ -534,6 +145,7 @@
       <section class="grid relic-grid" id="r-grid" aria-label="遗器套装列表"></section>
       <div class="backdrop" id="r-backdrop"></div>
       <aside class="inspector" id="r-inspector" aria-label="遗器套装详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <button class="close-sheet" id="r-close" aria-label="关闭详情">✕</button>
         <div class="detail-empty" id="r-empty">选择一套遗器，查看套装效果与部件。</div>
         <div id="r-body" hidden></div>
@@ -542,450 +154,77 @@
   </section>
 
   <footer>
-    数据来自开源项目 StarRailRes（游戏版本 <span id="ver">—</span>），素材版权归米哈游所有，本站仅用于非商用粉丝查询。
+    <span>数据来自开源项目 StarRailRes（游戏版本 <span id="ver">—</span>），素材版权归米哈游所有，本站仅用于非商用粉丝查询。</span>
+    <span class="foot-dot">·</span>
+    <button class="link-btn" id="open-log-foot" type="button">更新记录</button>
+    <span class="foot-dot">·</span>
+    <span>v3.0</span>
   </footer>
 </div>
 
+<!-- ================= 换装 ================= -->
+<dialog class="modal" id="theme-modal" aria-label="换装">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <h2>换装</h2>
+      <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
+    </div>
+    <div class="t-row">
+      <div class="t-label">外观<small>跟随系统，或固定深浅色</small></div>
+      <div class="t-ctrl" data-group="mode" role="group" aria-label="外观">
+        <button class="chip" type="button" data-val="auto" aria-pressed="false">跟随系统</button>
+        <button class="chip" type="button" data-val="dark" aria-pressed="true">深空</button>
+        <button class="chip" type="button" data-val="light" aria-pressed="false">浅色</button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">主色<small>页签下划线、选中项与焦点</small></div>
+      <div class="t-ctrl" data-group="accent" role="group" aria-label="主色">
+        <button class="swatch" type="button" data-val="gold" style="--sw:#d9b877" aria-label="星金" aria-pressed="true"></button>
+        <button class="swatch" type="button" data-val="blue" style="--sw:#7f96ff" aria-label="群青" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="jade" style="--sw:#58b89c" aria-label="青玉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="sakura" style="--sw:#e08ab0" aria-label="樱粉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="ember" style="--sw:#eb9460" aria-label="焰橙" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="violet" style="--sw:#a593f5" aria-label="星紫" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">卡片质感</div>
+      <div class="t-ctrl" data-group="card" role="group" aria-label="卡片质感">
+        <button class="chip" type="button" data-val="line" aria-pressed="true">描边</button>
+        <button class="chip" type="button" data-val="soft" aria-pressed="false">柔和</button>
+        <button class="chip" type="button" data-val="glass" aria-pressed="false">玻璃</button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">圆角</div>
+      <div class="t-ctrl" data-group="radius" role="group" aria-label="圆角">
+        <button class="chip" type="button" data-val="sm" aria-pressed="false">小</button>
+        <button class="chip" type="button" data-val="md" aria-pressed="true">中</button>
+        <button class="chip" type="button" data-val="lg" aria-pressed="false">大</button>
+      </div>
+    </div>
+    <div class="t-foot">
+      <button class="chip" id="theme-reset" type="button">恢复默认</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ================= 更新记录 ================= -->
+<dialog class="modal" id="log-modal" aria-label="更新记录">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <h2>更新记录</h2>
+      <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
+    </div>
+    <ol class="log-list" id="log-list"></ol>
+  </div>
+</dialog>
+
 <script src="data.js"></script>
-<script>
-(function () {
-  "use strict";
-  var D = window.SR_DATA;
-  if (!D) {
-    document.getElementById("scope").textContent = "数据文件缺失，请先运行 build.py。";
-    return;
-  }
-
-  var $ = function (id) { return document.getElementById(id); };
-
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
-    });
-  }
-
-  function stars(r) {
-    return '<span class="stars r' + r + '">' + "★".repeat(r) + "</span>";
-  }
-
-  function fillSelect(sel, map) {
-    Object.keys(map).forEach(function (key) {
-      var o = document.createElement("option");
-      o.value = key;
-      o.textContent = map[key].name || key;
-      sel.appendChild(o);
-    });
-  }
-
-  function pressOne(btns, active) {
-    btns.forEach(function (x) { x.setAttribute("aria-pressed", x === active ? "true" : "false"); });
-  }
-
-  function isMobile() {
-    return window.matchMedia("(max-width: 1019px)").matches;
-  }
-
-  function emptyBlock(onReset) {
-    var empty = document.createElement("div");
-    empty.className = "empty-grid";
-    empty.innerHTML = "<p>没有符合条件的条目。</p>";
-    var reset = document.createElement("button");
-    reset.type = "button";
-    reset.textContent = "清空筛选";
-    reset.addEventListener("click", onReset);
-    empty.appendChild(reset);
-    return empty;
-  }
-
-  function skillItem(name, type, desc, icon) {
-    return '<li class="skill">' +
-      (icon ? '<img src="' + esc(icon) + '" alt="">' : "<span></span>") +
-      "<div>" +
-        '<div class="s-top"><span class="s-name">' + esc(name) + "</span>" +
-        '<span class="s-type">' + esc(type) + "</span></div>" +
-        '<p class="s-desc">' + esc(desc) + "</p>" +
-      "</div></li>";
-  }
-
-  function openSheet(insp, backdrop) {
-    insp.classList.add("open");
-    backdrop.classList.add("show");
-  }
-
-  function closeSheet(insp, backdrop, trigger) {
-    insp.classList.remove("open");
-    backdrop.classList.remove("show");
-    if (trigger) { try { trigger.focus(); } catch (e) {} }
-  }
-
-  // ===== 顶部信息与视图切换 =====
-  $("scope").textContent =
-    "共 " + D.characters.length + " 名角色 · " + D.lightCones.length + " 张光锥 · " +
-    D.relicSets.length + " 套遗器 · 数据版本 " + D.version;
-  $("ver").textContent = D.version;
-
-  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
-  var views = { chars: $("view-chars"), cones: $("view-cones"), relics: $("view-relics") };
-
-  function setView(name) {
-    Object.keys(views).forEach(function (k) { views[k].hidden = k !== name; });
-    tabs.forEach(function (t) {
-      t.setAttribute("aria-selected", t.dataset.view === name ? "true" : "false");
-    });
-    if (history.replaceState && location.hash !== "#" + name) {
-      history.replaceState(null, "", "#" + name);
-    }
-  }
-
-  tabs.forEach(function (t) {
-    t.addEventListener("click", function () { setView(t.dataset.view); });
-  });
-
-  // ================= 角色 =================
-  fillSelect($("c-path"), D.paths);
-  fillSelect($("c-element"), D.elements);
-  var cState = { q: "", path: "", element: "", rarity: "", selected: null };
-  var cLastTrigger = null;
-  var cInsp = $("c-inspector"), cBackdrop = $("c-backdrop");
-  var cSegBtns = Array.prototype.slice.call(document.querySelectorAll('[data-seg="chars"] button'));
-
-  function cFiltered() {
-    var q = cState.q.trim().toLowerCase();
-    return D.characters.filter(function (c) {
-      if (cState.path && c.path !== cState.path) return false;
-      if (cState.element && c.element !== cState.element) return false;
-      if (cState.rarity && String(c.rarity) !== cState.rarity) return false;
-      if (q) {
-        var hay = c.name.toLowerCase();
-        if (c.aliases && c.aliases.length) hay += " " + c.aliases.join(" ").toLowerCase();
-        if (hay.indexOf(q) === -1) return false;
-      }
-      return true;
-    });
-  }
-
-  function renderChars() {
-    var list = cFiltered();
-    $("c-count").textContent = "显示 " + list.length + " / " + D.characters.length;
-    var grid = $("c-grid");
-    grid.innerHTML = "";
-
-    if (!list.length) { grid.appendChild(emptyBlock(resetCharFilters)); return; }
-
-    var frag = document.createDocumentFragment();
-    list.forEach(function (c) {
-      var p = D.paths[c.path] || {};
-      var e = D.elements[c.element] || {};
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "card";
-      btn.dataset.id = c.id;
-      btn.setAttribute("aria-pressed", cState.selected === c.id ? "true" : "false");
-      btn.style.setProperty("--el", e.color || "#fff");
-      btn.innerHTML =
-        '<img class="avatar" src="' + esc(c.icon) + '" alt="">' +
-        '<span class="c-name">' + esc(c.name) + "</span>" +
-        '<span class="c-meta">' +
-          (e.icon ? '<img src="' + esc(e.icon) + '" alt="' + esc(e.name) + '" title="' + esc(e.name) + '">' : "") +
-          (p.icon ? '<img src="' + esc(p.icon) + '" alt="' + esc(p.name) + '" title="' + esc(p.name) + '">' : "") +
-          stars(c.rarity) +
-        "</span>";
-      btn.addEventListener("click", function () { selectChar(c.id, btn); });
-      frag.appendChild(btn);
-    });
-    grid.appendChild(frag);
-  }
-
-  function selectChar(id, trigger) {
-    cState.selected = id;
-    cLastTrigger = trigger || $("c-grid").querySelector('[data-id="' + id + '"]');
-    var c = D.characters.find(function (x) { return x.id === id; });
-    if (!c) return;
-
-    $("c-grid").querySelectorAll(".card").forEach(function (el) {
-      el.setAttribute("aria-pressed", el.dataset.id === id ? "true" : "false");
-    });
-
-    var p = D.paths[c.path] || {};
-    var e = D.elements[c.element] || {};
-
-    $("c-empty").hidden = true;
-    var body = $("c-body");
-    body.hidden = false;
-    cInsp.style.setProperty("--el", e.color || "#fff");
-
-    var skills = (c.skills || []).map(function (s) {
-      return skillItem(s.name, s.type, s.desc, s.icon);
-    }).join("");
-
-    var ranks = (c.ranks || []).map(function (r) {
-      return skillItem(r.name, "星魂 " + r.rank, r.desc, r.icon);
-    }).join("");
-
-    var traces = (c.traces || []).map(function (t) {
-      return skillItem(t.name, "", t.desc, t.icon);
-    }).join("");
-
-    var bonus = (c.bonus || []).map(function (b) {
-      return '<span class="bonus">' + (b.icon ? '<img src="' + esc(b.icon) + '" alt="">' : "") +
-        "<span>" + esc(b.name) + '</span><span class="b-val">+' + esc(b.value) + "</span></span>";
-    }).join("");
-
-    body.innerHTML =
-      '<div class="d-head">' +
-        '<img src="' + esc(c.icon) + '" alt="' + esc(c.name) + '">' +
-        '<div class="d-title"><h2>' + esc(c.name) + "</h2>" +
-          '<div class="d-tags">' +
-            '<span class="d-tag">' + stars(c.rarity) + "</span>" +
-            (e.name ? '<span class="d-tag">' + (e.icon ? '<img src="' + esc(e.icon) + '" alt="">' : "") + esc(e.name) + "</span>" : "") +
-            (p.name ? '<span class="d-tag">' + (p.icon ? '<img src="' + esc(p.icon) + '" alt="">' : "") + esc(p.name) + "</span>" : "") +
-          "</div>" +
-        "</div>" +
-      "</div>" +
-      (skills ? '<h3 class="d-sec">技能</h3><ul class="skill-list">' + skills + "</ul>" : "") +
-      (traces ? '<h3 class="d-sec">行迹 · 额外能力</h3><ul class="skill-list">' + traces + "</ul>" : "") +
-      (bonus ? '<h3 class="d-sec">行迹 · 属性加成</h3><div class="bonus-grid">' + bonus + "</div>" : "") +
-      (ranks ? '<h3 class="d-sec">星魂</h3><ul class="skill-list">' + ranks + "</ul>" : "");
-
-    if (history.replaceState) history.replaceState(null, "", "#" + id);
-
-    if (isMobile()) { openSheet(cInsp, cBackdrop); $("c-close").focus(); }
-  }
-
-  function resetCharFilters() {
-    cState.q = ""; cState.path = ""; cState.element = ""; cState.rarity = "";
-    $("c-q").value = "";
-    $("c-path").value = "";
-    $("c-element").value = "";
-    pressOne(cSegBtns, cSegBtns[0]);
-    renderChars();
-  }
-
-  $("c-q").addEventListener("input", function (ev) { cState.q = ev.target.value; renderChars(); });
-  $("c-path").addEventListener("change", function (ev) { cState.path = ev.target.value; renderChars(); });
-  $("c-element").addEventListener("change", function (ev) { cState.element = ev.target.value; renderChars(); });
-  cSegBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      cState.rarity = b.dataset.r;
-      pressOne(cSegBtns, b);
-      renderChars();
-    });
-  });
-  $("c-close").addEventListener("click", function () { closeSheet(cInsp, cBackdrop, cLastTrigger); });
-  cBackdrop.addEventListener("click", function () { closeSheet(cInsp, cBackdrop, cLastTrigger); });
-
-  // ================= 光锥 =================
-  fillSelect($("l-path"), D.paths);
-  var lState = { q: "", path: "", rarity: "", selected: null };
-  var lLastTrigger = null;
-  var lInsp = $("l-inspector"), lBackdrop = $("l-backdrop");
-  var lSegBtns = Array.prototype.slice.call(document.querySelectorAll('[data-seg="cones"] button'));
-
-  function lFiltered() {
-    var q = lState.q.trim().toLowerCase();
-    return D.lightCones.filter(function (c) {
-      if (lState.path && c.path !== lState.path) return false;
-      if (lState.rarity && String(c.rarity) !== lState.rarity) return false;
-      if (q && c.name.toLowerCase().indexOf(q) === -1) return false;
-      return true;
-    });
-  }
-
-  function renderCones() {
-    var list = lFiltered();
-    $("l-count").textContent = "显示 " + list.length + " / " + D.lightCones.length;
-    var grid = $("l-grid");
-    grid.innerHTML = "";
-
-    if (!list.length) { grid.appendChild(emptyBlock(resetConeFilters)); return; }
-
-    var frag = document.createDocumentFragment();
-    list.forEach(function (c) {
-      var p = D.paths[c.path] || {};
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "card";
-      btn.dataset.id = c.id;
-      btn.setAttribute("aria-pressed", lState.selected === c.id ? "true" : "false");
-      btn.innerHTML =
-        '<img class="square" src="' + esc(c.icon) + '" alt="">' +
-        '<span class="c-name">' + esc(c.name) + "</span>" +
-        '<span class="c-meta">' +
-          (p.icon ? '<img src="' + esc(p.icon) + '" alt="' + esc(p.name) + '" title="' + esc(p.name) + '">' : "") +
-          stars(c.rarity) +
-        "</span>";
-      btn.addEventListener("click", function () { selectCone(c.id, btn); });
-      frag.appendChild(btn);
-    });
-    grid.appendChild(frag);
-  }
-
-  function selectCone(id, trigger) {
-    lState.selected = id;
-    lLastTrigger = trigger;
-    var c = D.lightCones.find(function (x) { return x.id === id; });
-    if (!c) return;
-
-    $("l-grid").querySelectorAll(".card").forEach(function (el) {
-      el.setAttribute("aria-pressed", el.dataset.id === id ? "true" : "false");
-    });
-
-    var p = D.paths[c.path] || {};
-    $("l-empty").hidden = true;
-    var body = $("l-body");
-    body.hidden = false;
-    body.innerHTML =
-      '<div class="d-head">' +
-        '<img src="' + esc(c.icon) + '" alt="' + esc(c.name) + '">' +
-        '<div class="d-title"><h2>' + esc(c.name) + "</h2>" +
-          '<div class="d-tags">' +
-            '<span class="d-tag">' + stars(c.rarity) + "</span>" +
-            (p.name ? '<span class="d-tag">' + (p.icon ? '<img src="' + esc(p.icon) + '" alt="">' : "") + esc(p.name) + "</span>" : "") +
-          "</div>" +
-        "</div>" +
-      "</div>" +
-      '<h3 class="d-sec">光锥技能 · 叠影 1 阶</h3>' +
-      '<p class="lc-skill-name">「' + esc(c.skill) + "」</p>" +
-      '<p class="s-desc">' + esc(c.desc) + "</p>";
-
-    if (isMobile()) { openSheet(lInsp, lBackdrop); $("l-close").focus(); }
-  }
-
-  function resetConeFilters() {
-    lState.q = ""; lState.path = ""; lState.rarity = "";
-    $("l-q").value = "";
-    $("l-path").value = "";
-    pressOne(lSegBtns, lSegBtns[0]);
-    renderCones();
-  }
-
-  $("l-q").addEventListener("input", function (ev) { lState.q = ev.target.value; renderCones(); });
-  $("l-path").addEventListener("change", function (ev) { lState.path = ev.target.value; renderCones(); });
-  lSegBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      lState.rarity = b.dataset.r;
-      pressOne(lSegBtns, b);
-      renderCones();
-    });
-  });
-  $("l-close").addEventListener("click", function () { closeSheet(lInsp, lBackdrop, lLastTrigger); });
-  lBackdrop.addEventListener("click", function () { closeSheet(lInsp, lBackdrop, lLastTrigger); });
-
-  // ================= 遗器 =================
-  var rState = { q: "", selected: null };
-  var rLastTrigger = null;
-  var rInsp = $("r-inspector"), rBackdrop = $("r-backdrop");
-
-  function rFiltered() {
-    var q = rState.q.trim().toLowerCase();
-    if (!q) return D.relicSets;
-    return D.relicSets.filter(function (s) {
-      if (s.name.toLowerCase().indexOf(q) !== -1) return true;
-      return (s.pieces || []).some(function (pc) {
-        return pc.name.toLowerCase().indexOf(q) !== -1;
-      });
-    });
-  }
-
-  function renderRelics() {
-    var list = rFiltered();
-    $("r-count").textContent = "显示 " + list.length + " / " + D.relicSets.length;
-    var grid = $("r-grid");
-    grid.innerHTML = "";
-
-    if (!list.length) { grid.appendChild(emptyBlock(resetRelicFilters)); return; }
-
-    var frag = document.createDocumentFragment();
-    list.forEach(function (s) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "card relic-card";
-      btn.dataset.id = s.id;
-      btn.setAttribute("aria-pressed", rState.selected === s.id ? "true" : "false");
-      btn.innerHTML =
-        '<img class="square" src="' + esc(s.icon) + '" alt="">' +
-        '<span class="c-name">' + esc(s.name) + "</span>" +
-        '<span class="c-meta relic-meta">' + (s.desc.length > 1 ? "2件套 · 4件套" : "2件套") + "</span>";
-      btn.addEventListener("click", function () { selectRelic(s.id, btn); });
-      frag.appendChild(btn);
-    });
-    grid.appendChild(frag);
-  }
-
-  function selectRelic(id, trigger) {
-    rState.selected = id;
-    rLastTrigger = trigger;
-    var s = D.relicSets.find(function (x) { return x.id === id; });
-    if (!s) return;
-
-    $("r-grid").querySelectorAll(".card").forEach(function (el) {
-      el.setAttribute("aria-pressed", el.dataset.id === id ? "true" : "false");
-    });
-
-    $("r-empty").hidden = true;
-    var body = $("r-body");
-    body.hidden = false;
-
-    var eff = s.desc.map(function (t, i) {
-      return '<li class="skill relic-eff">' +
-        '<span class="piece-num">' + (i === 0 ? 2 : 4) + "件套</span>" +
-        '<div><p class="s-desc">' + esc(t) + "</p></div></li>";
-    }).join("");
-
-    var pieces = (s.pieces || []).map(function (pc) {
-      return '<div class="piece">' +
-        (pc.icon ? '<img src="' + esc(pc.icon) + '" alt="">' : "") +
-        "<span>" + esc(pc.name) + "</span></div>";
-    }).join("");
-
-    body.innerHTML =
-      '<div class="d-head">' +
-        '<img src="' + esc(s.icon) + '" alt="' + esc(s.name) + '">' +
-        '<div class="d-title"><h2>' + esc(s.name) + "</h2>" +
-          '<div class="d-tags"><span class="d-tag">遗器套装 · ' + (s.pieces || []).length + " 件</span></div>" +
-        "</div>" +
-      "</div>" +
-      '<h3 class="d-sec">套装效果</h3>' +
-      '<ul class="skill-list">' + eff + "</ul>" +
-      (pieces ? '<h3 class="d-sec">套装部件</h3><div class="pieces">' + pieces + "</div>" : "");
-
-    if (isMobile()) { openSheet(rInsp, rBackdrop); $("r-close").focus(); }
-  }
-
-  function resetRelicFilters() {
-    rState.q = "";
-    $("r-q").value = "";
-    renderRelics();
-  }
-
-  $("r-q").addEventListener("input", function (ev) { rState.q = ev.target.value; renderRelics(); });
-  $("r-close").addEventListener("click", function () { closeSheet(rInsp, rBackdrop, rLastTrigger); });
-  rBackdrop.addEventListener("click", function () { closeSheet(rInsp, rBackdrop, rLastTrigger); });
-
-  // ===== Esc 关闭弹层 =====
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape") return;
-    if (cInsp.classList.contains("open")) closeSheet(cInsp, cBackdrop, cLastTrigger);
-    if (lInsp.classList.contains("open")) closeSheet(lInsp, lBackdrop, lLastTrigger);
-    if (rInsp.classList.contains("open")) closeSheet(rInsp, rBackdrop, rLastTrigger);
-  });
-
-  // ===== 初始化 =====
-  renderChars();
-  renderCones();
-  renderRelics();
-
-  var initial = (location.hash || "").replace("#", "");
-  if (initial === "cones" || initial === "relics") {
-    setView(initial);
-  } else if (initial && D.characters.some(function (c) { return c.id === initial; })) {
-    setView("chars");
-    var card = $("c-grid").querySelector('[data-id="' + initial + '"]');
-    if (card) selectChar(initial, card);
-  } else {
-    setView("chars");
-  }
-})();
-</script>
+<script src="js/changelog.js"></script>
+<script src="js/router.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
