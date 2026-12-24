@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-card="soft" class="side-panels-on side-dash-on">
+<html lang="zh-CN" data-theme="light" data-card="glass" class="side-panels-on side-dash-on">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>星穹铁道图鉴</title>
 <meta name="description" content="崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥与遗器套装。纯静态，可离线安装。">
-<meta name="theme-color" content="#F4F3F8">
+<meta name="theme-color" content="#EDF0F7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -18,23 +18,23 @@
 (function () {
   var r = document.documentElement;
   try {
-    var t = JSON.parse(localStorage.getItem("sr_theme_v1") || "{}") || {};
+    var t = JSON.parse(localStorage.getItem("sr_theme_v2") || "{}") || {};
     var mqDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : (t.mode === "auto" ? (mqDark ? "dark" : "light") : "light");
     r.setAttribute("data-theme", mode);
-    r.setAttribute("data-card", (t.card === "line" || t.card === "soft" || t.card === "glass") ? t.card : "soft");
-    var radii = { sm: 10, md: 15, lg: 20 };
-    var rad = radii[t.radius] || 15;
+    r.setAttribute("data-card", (t.card === "line" || t.card === "soft" || t.card === "glass") ? t.card : "glass");
+    var radii = { sm: 12, md: 20, lg: 28 };
+    var rad = radii[t.radius] || 20;
     r.style.setProperty("--radius", rad + "px");
-    r.style.setProperty("--radius-sm", Math.max(6, rad - 5) + "px");
-    r.style.setProperty("--radius-lg", (rad + 5) + "px");
+    r.style.setProperty("--radius-sm", Math.max(6, rad - 8) + "px");
+    r.style.setProperty("--radius-lg", (rad + 8) + "px");
     var acc = {
-      blue: { light: "#26428B", dark: "#7C93E8" },
-      gold: { light: "#94701F", dark: "#D9B877" },
-      jade: { light: "#2F7F6B", dark: "#58B89C" },
-      sakura: { light: "#A9537C", dark: "#E08AB0" },
-      ember: { light: "#B45F2D", dark: "#EB9460" },
-      violet: { light: "#6F56B8", dark: "#A593F5" }
+      blue: { light: "#1A73E8", dark: "#7CBCFF" },
+      gold: { light: "#A67C1A", dark: "#F0C96A" },
+      jade: { light: "#138A72", dark: "#5FD0B4" },
+      sakura: { light: "#C2477F", dark: "#FF8FBE" },
+      ember: { light: "#C25E1E", dark: "#FF9E66" },
+      violet: { light: "#5E46C8", dark: "#AC9BFF" }
     };
     var a = acc[t.accent] || acc.blue;
     r.style.setProperty("--accent", a[mode] || a.light);
@@ -43,8 +43,8 @@
     r.classList.toggle("side-dash-on", s.right !== false);
   } catch (e) {
     r.setAttribute("data-theme", "light");
-    r.setAttribute("data-card", "soft");
-    r.style.setProperty("--accent", "#26428B");
+    r.setAttribute("data-card", "glass");
+    r.style.setProperty("--accent", "#1A73E8");
   }
 })();
 </script>
@@ -86,7 +86,7 @@
       <span>显示设置</span>
     </button>
   </nav>
-  <div class="side-version" id="side-version">数据版本 —<br>星穹铁道图鉴 v3.4</div>
+  <div class="side-version" id="side-version">数据版本 —<br>星穹铁道图鉴 v3.5</div>
 </aside>
 
 <aside id="side-right" class="side-panel side-right" aria-label="数据速览">
@@ -112,7 +112,7 @@
     <h3>数据来源</h3>
     <p class="side-note">StarRailRes 索引 + DimbreathBot/TurnBasedGameData 4.8 原始表校对，图标取自 BWIKI。</p>
   </section>
-  <div class="side-version" id="side-version-right">数据版本 —<br>星穹铁道图鉴 v3.4</div>
+  <div class="side-version" id="side-version-right">数据版本 —<br>星穹铁道图鉴 v3.5</div>
 </aside>
 
 <button class="side-reopen-btn" id="side-reopen-left" type="button" title="显示图鉴导航" aria-label="显示图鉴导航">☰</button>
@@ -123,7 +123,7 @@
   <header class="page-head">
     <h1 id="page-title">角色图鉴</h1>
     <div class="page-head-actions">
-      <button class="ver-pill" id="open-log" data-open-log type="button" title="更新记录">v3.4 · 更新记录</button>
+      <button class="ver-pill" id="open-log" data-open-log type="button" title="更新记录">v3.5 · 更新记录</button>
       <button class="icon-btn" id="open-theme" data-open-theme type="button" aria-label="显示设置" title="显示设置">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"></path>
@@ -252,7 +252,7 @@
     <span class="foot-dot">·</span>
     <button class="link-btn" id="open-log-foot" data-open-log type="button">更新记录</button>
     <span class="foot-dot">·</span>
-    <span>v3.4</span>
+    <span>v3.5</span>
   </footer>
 </div>
 </div>
@@ -298,12 +298,12 @@
     <div class="t-row">
       <div class="t-label">主色<small>选中项、焦点与提示条</small></div>
       <div class="t-ctrl" data-group="accent" role="group" aria-label="主色">
-        <button class="swatch" type="button" data-val="blue" style="--sw:#26428B" aria-label="群青" aria-pressed="true"></button>
-        <button class="swatch" type="button" data-val="gold" style="--sw:#94701F" aria-label="星金" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="jade" style="--sw:#2F7F6B" aria-label="青玉" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="sakura" style="--sw:#A9537C" aria-label="樱粉" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="ember" style="--sw:#B45F2D" aria-label="焰橙" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="violet" style="--sw:#6F56B8" aria-label="星紫" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="blue" style="--sw:#1A73E8" aria-label="晴空蓝" aria-pressed="true"></button>
+        <button class="swatch" type="button" data-val="gold" style="--sw:#A67C1A" aria-label="琥珀金" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="jade" style="--sw:#138A72" aria-label="青玉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="sakura" style="--sw:#C2477F" aria-label="樱粉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="ember" style="--sw:#C25E1E" aria-label="橘橙" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="violet" style="--sw:#5E46C8" aria-label="星紫" aria-pressed="false"></button>
       </div>
     </div>
     <div class="t-row">

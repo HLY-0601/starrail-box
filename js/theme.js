@@ -1,21 +1,21 @@
 /* ============================================================
    星穹铁道图鉴 · 显示设置（主题换装）
-   默认：浅色 + 群青 + 柔和卡片，贴近 Voidborn（光遇站）界面。
-   保存在 localStorage sr_theme_v1；与 <head> 里的预涂脚本共用。
+   默认：浅色 + 晴空蓝 + 玻璃卡片，iOS Liquid Glass 界面。
+   保存在 localStorage sr_theme_v2；与 <head> 里的预涂脚本共用。
    ============================================================ */
 (function () {
   "use strict";
 
-  var KEY = "sr_theme_v1";
-  var DEFAULTS = { mode: "light", accent: "blue", card: "soft", radius: "md" };
-  var RADII = { sm: 10, md: 15, lg: 20 };
+  var KEY = "sr_theme_v2";
+  var DEFAULTS = { mode: "light", accent: "blue", card: "glass", radius: "md" };
+  var RADII = { sm: 12, md: 20, lg: 28 };
   var ACCENTS = {
-    blue: { light: "#26428B", dark: "#7C93E8" },
-    gold: { light: "#94701F", dark: "#D9B877" },
-    jade: { light: "#2F7F6B", dark: "#58B89C" },
-    sakura: { light: "#A9537C", dark: "#E08AB0" },
-    ember: { light: "#B45F2D", dark: "#EB9460" },
-    violet: { light: "#6F56B8", dark: "#A593F5" }
+    blue: { light: "#1A73E8", dark: "#7CBCFF" },
+    gold: { light: "#A67C1A", dark: "#F0C96A" },
+    jade: { light: "#138A72", dark: "#5FD0B4" },
+    sakura: { light: "#C2477F", dark: "#FF8FBE" },
+    ember: { light: "#C25E1E", dark: "#FF9E66" },
+    violet: { light: "#5E46C8", dark: "#AC9BFF" }
   };
   var mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -49,12 +49,12 @@
     root.setAttribute("data-card", t.card);
     var rad = RADII[t.radius] || RADII.md;
     root.style.setProperty("--radius", rad + "px");
-    root.style.setProperty("--radius-sm", Math.max(6, rad - 5) + "px");
-    root.style.setProperty("--radius-lg", (rad + 5) + "px");
+    root.style.setProperty("--radius-sm", Math.max(6, rad - 8) + "px");
+    root.style.setProperty("--radius-lg", (rad + 8) + "px");
     var a = ACCENTS[t.accent] || ACCENTS.blue;
     root.style.setProperty("--accent", a[resolved] || a.light);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#111528" : "#F4F3F8");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#090D1A" : "#EDF0F7");
   }
 
   function sync() {

@@ -1,6 +1,15 @@
 /* 更新记录：每次发版把新条目放到最前面 */
 window.SR_CHANGELOG = [
   {
+    v: "3.5", date: "2026-12-24", title: "Liquid Glass 玻璃界面",
+    items: [
+      "按 iOS Liquid Glass 与 Atmospheric Glass 重做表面：浅灰蓝画布 + 冷色光晕，卡片、侧栏、工具栏与弹窗改为半透明磨砂玻璃 + 内高光",
+      "默认主题改为浅色 + 晴空蓝 + 玻璃质感；圆角加大到 20px，头像改为 24px 连续圆角",
+      "搜索框、下拉框与分段筛选改为 iOS 胶囊控件；底部快捷坞改成悬浮玻璃胶囊",
+      "弹窗使用 @starting-style + overlay 顶层进出场动画，保留减少动态效果回退"
+    ]
+  },
+  {
     v: "3.4", date: "2026-12-24", title: "Voidborn 风格界面",
     items: [
       "界面壳按 Voidborn 光遇站重做：浅色默认主题、左侧图鉴导航、右侧 4.8 数据速览、底部快捷坞",

@@ -981,3 +981,454 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ============================================================
+   v3.5 · iOS Liquid Glass / Atmospheric Glass
+   在保留 Voidborn 布局壳的前提下，把表面、控件与浮层换成
+   半透明玻璃 + 内高光 + 弹簧胶囊；颜色插值统一用 oklab。
+   ============================================================ */
+body {
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 34% at 8% 0%, color-mix(in oklab, var(--accent-bright) 36%, transparent) 0%, transparent 70%),
+    radial-gradient(32% 30% at 94% 6%, rgba(147, 130, 255, 0.22) 0%, transparent 72%),
+    radial-gradient(36% 32% at 86% 96%, rgba(255, 138, 190, 0.17) 0%, transparent 72%),
+    radial-gradient(34% 30% at 6% 92%, rgba(72, 214, 199, 0.16) 0%, transparent 72%),
+    var(--bg);
+}
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(40% 36% at 8% 0%, color-mix(in oklab, var(--accent-bright) 26%, transparent) 0%, transparent 70%),
+    radial-gradient(34% 30% at 94% 6%, rgba(120, 96, 230, 0.22) 0%, transparent 72%),
+    radial-gradient(38% 34% at 86% 96%, rgba(190, 80, 150, 0.15) 0%, transparent 72%),
+    radial-gradient(34% 30% at 6% 92%, rgba(40, 140, 150, 0.16) 0%, transparent 72%),
+    var(--bg);
+}
+
+/* ---- 左右浮层：整块磨砂玻璃 ---- */
+@media (min-width: 1000px) {
+  html.side-panels-on .side-left {
+    background: var(--side-bg);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    backdrop-filter: blur(30px) saturate(185%);
+    border-right: 1px solid var(--glass-highlight);
+    box-shadow: 1px 0 0 var(--glass-edge), 14px 0 40px rgba(20, 45, 100, 0.06);
+  }
+}
+@media (min-width: 1680px) {
+  html.side-dash-on .side-right {
+    background: var(--side-bg);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    backdrop-filter: blur(30px) saturate(185%);
+    border-left: 1px solid var(--glass-highlight);
+    box-shadow: -1px 0 0 var(--glass-edge), -14px 0 40px rgba(20, 45, 100, 0.06);
+  }
+}
+.side-panel-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; }
+.side-panel-close {
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.side-link {
+  border-radius: 14px;
+  padding: 10px 11px;
+  color: var(--text);
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+}
+.side-link:hover { background: var(--surface); box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 8px rgba(20, 45, 100, 0.06); }
+.side-link[aria-selected="true"] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 14%, rgba(255, 255, 255, 0.78)) 0%, color-mix(in oklab, var(--accent) 18%, rgba(255, 255, 255, 0.5)) 100%);
+  color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--accent) 26%, transparent),
+    0 4px 14px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+html[data-theme="dark"] .side-link[aria-selected="true"] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 20%, rgba(255, 255, 255, 0.08)) 0%, color-mix(in oklab, var(--accent) 12%, rgba(255, 255, 255, 0.03)) 100%);
+}
+.side-link[aria-selected="true"] .side-count {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+.side-card, .intro-card {
+  border-radius: var(--radius);
+}
+.side-quick { border-radius: 12px; transition: background 0.16s ease; }
+.side-quick img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 2px 6px rgba(20, 45, 100, 0.12); }
+.side-quick:hover { background: var(--surface-2); }
+.side-quick[aria-current="true"] { background: var(--accent-bg); }
+
+/* ---- 页头 ---- */
+.page-head h1 {
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+.ver-pill, .icon-btn {
+  background: var(--surface);
+  border: 1px solid var(--glass-highlight);
+  color: var(--muted);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 6px rgba(20, 40, 80, 0.06), 0 8px 20px rgba(20, 40, 80, 0.06);
+}
+.ver-pill { padding: 8px 14px; border-radius: 999px; }
+.icon-btn { width: 38px; height: 38px; border-radius: 999px; }
+.ver-pill:hover, .icon-btn:hover { color: var(--text); border-color: var(--glass-highlight); background: color-mix(in oklab, var(--surface) 75%, white); }
+
+/* ---- 信息条 & 折叠说明 ---- */
+.info-banner {
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 11%, rgba(255, 255, 255, 0.56)) 0%, color-mix(in oklab, var(--accent) 7%, rgba(255, 255, 255, 0.36)) 100%);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 4px 16px color-mix(in oklab, var(--accent) 9%, transparent);
+}
+html[data-theme="dark"] .info-banner {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 16%, rgba(255, 255, 255, 0.05)) 0%, color-mix(in oklab, var(--accent) 10%, rgba(255, 255, 255, 0.02)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+.banner-close {
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px;
+}
+.banner-close:hover { background: var(--surface-2); color: var(--text); }
+
+/* ---- 玻璃表面统一 ---- */
+.toolbar, .inspector, .side-card, .intro-card, .card {
+  background: var(--surface);
+  border: 1px solid var(--glass-highlight);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+  box-shadow: var(--shadow-card);
+}
+.toolbar, .intro-card, .side-card { border-radius: var(--radius); }
+.toolbar { padding: 12px 14px; border-radius: 22px; }
+.inspector { border-radius: 24px; }
+
+/* 卡片质感切换：描边（实色、无模糊） */
+html[data-card="line"] .toolbar,
+html[data-card="line"] .inspector,
+html[data-card="line"] .side-card,
+html[data-card="line"] .intro-card,
+html[data-card="line"] .card,
+html[data-card="line"] .ver-pill,
+html[data-card="line"] .icon-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+}
+/* 卡片质感切换：柔和（浅玻璃） */
+html[data-card="soft"] .toolbar,
+html[data-card="soft"] .inspector,
+html[data-card="soft"] .side-card,
+html[data-card="soft"] .intro-card,
+html[data-card="soft"] .card {
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* ---- 搜索、下拉、分段：iOS 胶囊控件 ---- */
+.search input {
+  padding: 10px 40px 10px 38px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-highlight);
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.045), inset 0 0 0 0.5px var(--glass-edge);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.search input:focus {
+  background: color-mix(in oklab, var(--surface) 92%, white);
+  border-color: color-mix(in oklab, var(--accent) 62%, transparent);
+  box-shadow: 0 0 0 4px var(--accent-bg), inset 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.search > svg { left: 14px; color: var(--muted); }
+.search-clear {
+  background: rgba(142, 142, 147, 0.42);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+.search-clear:hover { background: rgba(142, 142, 147, 0.62); }
+
+select {
+  padding: 9px 30px 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-highlight);
+  background-color: color-mix(in oklab, var(--surface) 82%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 6px rgba(20, 40, 80, 0.05);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+select:focus {
+  border-color: color-mix(in oklab, var(--accent) 62%, transparent);
+  box-shadow: 0 0 0 4px var(--accent-bg);
+}
+
+.seg {
+  gap: 8px;
+  padding: 4px;
+  min-height: 40px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 68%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.045),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.85),
+    0 4px 14px rgba(20, 40, 80, 0.05);
+}
+html[data-theme="dark"] .seg { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.2); }
+.seg button {
+  height: 32px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  transition: color 0.18s ease;
+}
+.seg button[aria-pressed="true"] { color: var(--text); }
+.seg-pill {
+  border-radius: 16px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F6F8FC 100%);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.10),
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    inset 0 -0.5px 1px rgba(0, 0, 0, 0.04);
+}
+html[data-theme="dark"] .seg-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.11) 100%);
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -0.5px 1px rgba(0, 0, 0, 0.22);
+}
+
+/* ---- 卡片：更圆的头像 + 玻璃高光 ---- */
+.grid { gap: 14px; }
+.card {
+  border-radius: var(--radius);
+  padding: 15px 10px 13px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+html:not(.has-motion) .card { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease; }
+.card::before {
+  content: "";
+  position: absolute;
+  left: 10%; right: 10%; top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-highlight) 30%, var(--glass-highlight) 70%, transparent);
+  pointer-events: none;
+}
+.card:hover {
+  border-color: color-mix(in oklab, var(--accent) 26%, var(--glass-highlight));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 4px 10px rgba(20, 40, 80, 0.06),
+    0 16px 34px rgba(31, 84, 170, 0.13);
+}
+.card[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--accent) 58%, var(--glass-highlight));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 10%, rgba(255, 255, 255, 0.72)) 0%, color-mix(in oklab, var(--accent) 14%, rgba(255, 255, 255, 0.48)) 100%);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    0 14px 32px rgba(31, 90, 200, 0.18);
+}
+html[data-theme="dark"] .card[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 18%, rgba(255, 255, 255, 0.06)) 0%, color-mix(in oklab, var(--accent) 10%, rgba(255, 255, 255, 0.02)) 100%);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 32px rgba(0, 0, 0, 0.3);
+}
+.card img.avatar, .card img.square {
+  width: 88px; height: 88px;
+  border-radius: 24px;
+  box-shadow: 0 6px 16px rgba(20, 40, 80, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+
+/* ---- 详情栏 ---- */
+.inspector .close-sheet, .sheet-handle { border: 1px solid var(--glass-highlight); }
+.detail-empty { color: var(--muted); }
+.skill img { border-radius: 12px; box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 6px rgba(20, 40, 80, 0.08); }
+.piece img { border-radius: 16px; box-shadow: 0 4px 12px rgba(20, 40, 80, 0.12); }
+.bonus { background: color-mix(in oklab, var(--surface-2) 75%, transparent); border: 1px solid var(--glass-highlight); }
+
+/* ---- 底部浮动玻璃胶囊坞 ---- */
+.site-dock {
+  left: 50%;
+  right: auto;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(calc(100vw - 20px), 420px);
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 1px solid var(--glass-highlight);
+  border-radius: 30px;
+  background: var(--dock-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    0 16px 38px rgba(20, 45, 100, 0.20),
+    0 4px 10px rgba(20, 45, 100, 0.08);
+}
+.dock-item { border-radius: 18px; transition: background 0.16s ease; }
+.dock-item .dock-icon { width: 30px; height: 30px; border-radius: 10px; transition: background 0.16s ease; }
+.dock-item[aria-selected="true"] .dock-icon {
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.dock-item .dock-label { font-size: 10.5px; font-weight: 600; }
+.site-dock .dock-item[aria-selected="true"] .inline-icon { color: var(--accent); }
+.app { padding-bottom: 86px; }
+.toast { bottom: calc(84px + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--text) 92%, transparent); color: var(--surface); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+/* 面板重开按钮：玻璃小胶囊 */
+.side-reopen-btn {
+  width: 32px; height: 64px;
+  background: var(--surface);
+  border: 1px solid var(--glass-highlight);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 22px rgba(20, 45, 100, 0.14);
+}
+
+/* ---- 显示设置色板 / 更新记录 ---- */
+.swatch { box-shadow: inset 0 0 0 2px var(--surface), 0 2px 6px rgba(20, 40, 80, 0.16); }
+.chip { border: 1px solid var(--glass-highlight); background: color-mix(in oklab, var(--surface-2) 78%, transparent); box-shadow: inset 0 1px 0 var(--glass-highlight); }
+.chip[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 88%, white) 0%, var(--accent) 55%, color-mix(in oklab, var(--accent) 88%, black) 100%);
+  border-color: color-mix(in oklab, var(--accent) 70%, white);
+  box-shadow: 0 4px 12px color-mix(in oklab, var(--accent) 30%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+/* ---- 弹窗：玻璃 + 顶层进入/退出过渡（Modern Web Guidance） ---- */
+dialog.modal {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 78%, white) 0%, var(--surface) 100%);
+  border: 1px solid var(--glass-highlight);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
+  backdrop-filter: blur(32px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 24px 70px rgba(15, 30, 70, 0.28),
+    0 4px 12px rgba(15, 30, 70, 0.10);
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+html[data-theme="dark"] dialog.modal {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 82%, white) 0%, var(--surface) 100%);
+}
+dialog.modal[open] { opacity: 1; transform: translateY(0) scale(1); }
+@starting-style {
+  dialog.modal[open] { opacity: 0; transform: translateY(12px) scale(0.97); }
+  dialog.modal[open]::backdrop { background-color: transparent; }
+}
+dialog.modal::backdrop {
+  background-color: transparent;
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+dialog.modal[open]::backdrop { background-color: var(--scrim); }
+.modal-head h2 { letter-spacing: -0.02em; }
+.t-row { border-top-color: var(--line); }
+
+/* 玻璃质感下细节对比度兜底 */
+html[data-theme="dark"] .card:hover { border-color: color-mix(in oklab, var(--accent) 40%, rgba(255, 255, 255, 0.16)); }
+html[data-theme="dark"] .side-link:hover { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .search input:focus { background: rgba(255, 255, 255, 0.1); }
+html[data-theme="dark"] .ver-pill:hover, html[data-theme="dark"] .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* 玻璃质感：压过上一版 html[data-theme][data-card="glass"] 的高权重阴影 */
+html[data-theme="light"][data-card="glass"] .toolbar,
+html[data-theme="light"][data-card="glass"] .inspector,
+html[data-theme="light"][data-card="glass"] .side-card,
+html[data-theme="light"][data-card="glass"] .intro-card,
+html[data-theme="light"][data-card="glass"] .card,
+html[data-theme="dark"][data-card="glass"] .toolbar,
+html[data-theme="dark"][data-card="glass"] .inspector,
+html[data-theme="dark"][data-card="glass"] .side-card,
+html[data-theme="dark"][data-card="glass"] .intro-card,
+html[data-theme="dark"][data-card="glass"] .card {
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+  box-shadow: var(--shadow-card);
+}
+html[data-theme="light"][data-card="glass"] .card:hover,
+html[data-theme="dark"][data-card="glass"] .card:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 4px 10px rgba(20, 40, 80, 0.06),
+    0 16px 34px rgba(31, 84, 170, 0.13);
+}
+html[data-theme="dark"][data-card="glass"] .card:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 16px rgba(0, 0, 0, 0.24), 0 18px 36px rgba(0, 0, 0, 0.3);
+}
+html[data-theme="light"][data-card="glass"] .card[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    0 14px 32px rgba(31, 90, 200, 0.18);
+}
+html[data-theme="dark"][data-card="glass"] .card[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--accent) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 32px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 1199px) {
+  .inspector {
+    background: color-mix(in oklab, var(--surface) 86%, white);
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    backdrop-filter: blur(30px) saturate(185%);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 -12px 50px rgba(15, 30, 70, 0.24);
+  }
+  html[data-theme="dark"] .inspector { background: color-mix(in oklab, var(--surface) 92%, #0C1224); }
+  dialog.modal {
+    transform: translateY(28px);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  dialog.modal[open] { transform: translateY(0); }
+  @starting-style {
+    dialog.modal[open] { opacity: 0; transform: translateY(28px); }
+  }
+}
+@media (max-width: 640px) {
+  .site-dock { width: calc(100vw - 16px); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 5px 6px; }
+  .toolbar { border-radius: 20px; }
+  .card img.avatar, .card img.square { width: 72px; height: 72px; border-radius: 20px; }
+  .grid { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.modal, dialog.modal::backdrop { transition-duration: 0.1s; }
+  dialog.modal { transform: none; }
+  dialog.modal[open] { transform: none; }
+}
