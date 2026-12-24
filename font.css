@@ -1,0 +1,15 @@
+/* Keep OFL.txt with this file. */
+/* Figtree variable (wght 300–900), served by Fontsource via jsDelivr. */
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/fontsource/fonts/figtree:vf@latest/latin-wght-normal.woff2") format("woff2");
+}
+:root { --taste-gap-figtree: normal; }
+.ts-title {
+  font-family: "Figtree", system-ui, sans-serif;
+  font-weight: 560;
+  letter-spacing: var(--taste-gap-figtree);
+}

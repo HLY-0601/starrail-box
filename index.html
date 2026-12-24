@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-card="line">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>星穹铁道图鉴</title>
+<meta name="description" content="崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥与遗器套装。纯静态，可离线安装。">
+<meta name="theme-color" content="#0e1218">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星铁图鉴">
+<script>
+/* 首屏绘制前先套用换装设置（与 js/theme.js 同一个 localStorage key），避免闪一下原色 */
+(function () {
+  try {
+    var t = JSON.parse(localStorage.getItem("sr_theme_v1") || "{}") || {};
+    var r = document.documentElement;
+    var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : "dark";
+    r.setAttribute("data-theme", mode);
+    r.setAttribute("data-card", (t.card === "soft" || t.card === "glass") ? t.card : "line");
+    var radii = { sm: 8, md: 12, lg: 18 };
+    var rad = radii[t.radius] || 12;
+    r.style.setProperty("--radius", rad + "px");
+    r.style.setProperty("--radius-sm", Math.max(4, rad - 4) + "px");
+    r.style.setProperty("--radius-lg", (rad + 6) + "px");
+    var acc = { gold: "#d9b877", blue: "#7f96ff", jade: "#58b89c", sakura: "#e08ab0", ember: "#eb9460", violet: "#a593f5" };
+    r.style.setProperty("--accent", acc[t.accent] || "#d9b877");
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="masthead-left">
+      <div class="title-line">
+        <h1 class="ts-title">星穹铁道图鉴</h1>
+        <button class="ver-pill" id="open-log" type="button" title="更新记录">v3.3</button>
+      </div>
+      <p class="scope" id="scope">数据加载中…</p>
+    </div>
+    <div class="masthead-right">
+      <button class="icon-btn" id="open-theme" type="button" aria-label="换装" title="换装">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"></path>
+          <circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle>
+        </svg>
+      </button>
+      <nav class="tabs" role="tablist" aria-label="图鉴分类">
+        <button class="tab" role="tab" type="button" data-view="chars" aria-selected="true">角色</button>
+        <button class="tab" role="tab" type="button" data-view="cones" aria-selected="false">光锥</button>
+        <button class="tab" role="tab" type="button" data-view="relics" aria-selected="false">遗器</button>
+        <span class="tab-ink" aria-hidden="true"></span>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= 角色 ================= -->
+  <section class="view" id="view-chars" role="tabpanel" aria-label="角色图鉴">
+    <section class="toolbar" aria-label="筛选角色">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.2-3.2"></path>
+        </svg>
+        <input id="c-q" type="search" placeholder="搜索角色名或外号" autocomplete="off" aria-label="搜索角色名或外号">
+        <button type="button" class="search-clear" data-clear-for="c-q" aria-label="清空搜索" aria-hidden="true" tabindex="-1">
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><line x1="3" y1="3" x2="9" y2="9"></line><line x1="9" y1="3" x2="3" y2="9"></line></svg>
+        </button>
+      </label>
+      <select id="c-path" aria-label="按命途筛选">
+        <option value="">全部命途</option>
+      </select>
+      <select id="c-element" aria-label="按属性筛选">
+        <option value="">全部属性</option>
+      </select>
+      <div class="seg" data-seg="chars" role="group" aria-label="按星级筛选">
+        <button type="button" data-r="" aria-pressed="true">全部</button>
+        <button type="button" data-r="5" aria-pressed="false">5★</button>
+        <button type="button" data-r="4" aria-pressed="false">4★</button>
+      </div>
+      <span class="count" id="c-count" aria-live="polite"></span>
+    </section>
+    <div class="layout">
+      <section class="grid" id="c-grid" aria-label="角色列表"></section>
+      <div class="backdrop" id="c-backdrop"></div>
+      <aside class="inspector" id="c-inspector" aria-label="角色详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <button class="close-sheet" id="c-close" aria-label="关闭详情">✕</button>
+        <div class="detail-empty" id="c-empty">选择一名角色，查看技能、行迹与星魂。</div>
+        <div id="c-body" hidden></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 光锥 ================= -->
+  <section class="view" id="view-cones" role="tabpanel" aria-label="光锥图鉴" hidden>
+    <section class="toolbar" aria-label="筛选光锥">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.2-3.2"></path>
+        </svg>
+        <input id="l-q" type="search" placeholder="搜索光锥名" autocomplete="off" aria-label="搜索光锥名">
+        <button type="button" class="search-clear" data-clear-for="l-q" aria-label="清空搜索" aria-hidden="true" tabindex="-1">
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><line x1="3" y1="3" x2="9" y2="9"></line><line x1="9" y1="3" x2="3" y2="9"></line></svg>
+        </button>
+      </label>
+      <select id="l-path" aria-label="按命途筛选">
+        <option value="">全部命途</option>
+      </select>
+      <div class="seg" data-seg="cones" role="group" aria-label="按星级筛选">
+        <button type="button" data-r="" aria-pressed="true">全部</button>
+        <button type="button" data-r="5" aria-pressed="false">5★</button>
+        <button type="button" data-r="4" aria-pressed="false">4★</button>
+        <button type="button" data-r="3" aria-pressed="false">3★</button>
+      </div>
+      <span class="count" id="l-count" aria-live="polite"></span>
+    </section>
+    <div class="layout">
+      <section class="grid" id="l-grid" aria-label="光锥列表"></section>
+      <div class="backdrop" id="l-backdrop"></div>
+      <aside class="inspector" id="l-inspector" aria-label="光锥详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <button class="close-sheet" id="l-close" aria-label="关闭详情">✕</button>
+        <div class="detail-empty" id="l-empty">选择一张光锥，查看技能效果。</div>
+        <div id="l-body" hidden></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 遗器 ================= -->
+  <section class="view" id="view-relics" role="tabpanel" aria-label="遗器图鉴" hidden>
+    <section class="toolbar" aria-label="筛选遗器">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.2-3.2"></path>
+        </svg>
+        <input id="r-q" type="search" placeholder="搜索套装或部件名" autocomplete="off" aria-label="搜索套装或部件名">
+        <button type="button" class="search-clear" data-clear-for="r-q" aria-label="清空搜索" aria-hidden="true" tabindex="-1">
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><line x1="3" y1="3" x2="9" y2="9"></line><line x1="9" y1="3" x2="3" y2="9"></line></svg>
+        </button>
+      </label>
+      <span class="count" id="r-count" aria-live="polite"></span>
+    </section>
+    <div class="layout">
+      <section class="grid relic-grid" id="r-grid" aria-label="遗器套装列表"></section>
+      <div class="backdrop" id="r-backdrop"></div>
+      <aside class="inspector" id="r-inspector" aria-label="遗器套装详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <button class="close-sheet" id="r-close" aria-label="关闭详情">✕</button>
+        <div class="detail-empty" id="r-empty">选择一套遗器，查看套装效果与部件。</div>
+        <div id="r-body" hidden></div>
+      </aside>
+    </div>
+  </section>
+
+  <footer>
+    <span>数据来自开源项目 StarRailRes（游戏版本 <span id="ver">—</span>），素材版权归米哈游所有，本站仅用于非商用粉丝查询。</span>
+    <span class="foot-dot">·</span>
+    <button class="link-btn" id="open-log-foot" type="button">更新记录</button>
+    <span class="foot-dot">·</span>
+    <span>v3.3</span>
+  </footer>
+</div>
+
+<!-- ================= 换装 ================= -->
+<dialog class="modal" id="theme-modal" aria-label="换装">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <h2>换装</h2>
+      <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
+    </div>
+    <div class="t-row">
+      <div class="t-label">外观<small>跟随系统，或固定深浅色</small></div>
+      <div class="t-ctrl" data-group="mode" role="group" aria-label="外观">
+        <button class="chip" type="button" data-val="auto" aria-pressed="false">跟随系统</button>
+        <button class="chip" type="button" data-val="dark" aria-pressed="true">深空</button>
+        <button class="chip" type="button" data-val="light" aria-pressed="false">浅色</button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">主色<small>页签下划线、选中项与焦点</small></div>
+      <div class="t-ctrl" data-group="accent" role="group" aria-label="主色">
+        <button class="swatch" type="button" data-val="gold" style="--sw:#d9b877" aria-label="星金" aria-pressed="true"></button>
+        <button class="swatch" type="button" data-val="blue" style="--sw:#7f96ff" aria-label="群青" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="jade" style="--sw:#58b89c" aria-label="青玉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="sakura" style="--sw:#e08ab0" aria-label="樱粉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="ember" style="--sw:#eb9460" aria-label="焰橙" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="violet" style="--sw:#a593f5" aria-label="星紫" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">卡片质感</div>
+      <div class="t-ctrl" data-group="card" role="group" aria-label="卡片质感">
+        <button class="chip" type="button" data-val="line" aria-pressed="true">描边</button>
+        <button class="chip" type="button" data-val="soft" aria-pressed="false">柔和</button>
+        <button class="chip" type="button" data-val="glass" aria-pressed="false">玻璃</button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">圆角</div>
+      <div class="t-ctrl" data-group="radius" role="group" aria-label="圆角">
+        <button class="chip" type="button" data-val="sm" aria-pressed="false">小</button>
+        <button class="chip" type="button" data-val="md" aria-pressed="true">中</button>
+        <button class="chip" type="button" data-val="lg" aria-pressed="false">大</button>
+      </div>
+    </div>
+    <div class="t-foot">
+      <button class="chip" id="theme-reset" type="button">恢复默认</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ================= 更新记录 ================= -->
+<dialog class="modal" id="log-modal" aria-label="更新记录">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <h2>更新记录</h2>
+      <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
+    </div>
+    <ol class="log-list" id="log-list"></ol>
+  </div>
+</dialog>
+
+<script src="data.js"></script>
+<script src="js/changelog.js"></script>
+<script src="js/router.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/app.js"></script>
+<script src="js/motion.js"></script>
+</body>
+</html>
