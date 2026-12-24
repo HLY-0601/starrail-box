@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Download shell update
         run: |
-          curl -L --fail --retry 3 --max-time 90 -o shell.zip "https://aka.doubaocdn.com/s/7lOBGKcNTm"
+          curl -L --fail --retry 3 --max-time 90 -o shell.zip "https://aka.doubaocdn.com/s/UgtuFjFjJg"
           mkdir -p shell
           unzip -q shell.zip -d shell
           test -f shell/index.html
@@ -33,5 +33,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "deploy: starrail-box v3.5"
+          git diff --cached --quiet || git commit -m "deploy: starrail-box v3.6"
           git push origin gh-pages
