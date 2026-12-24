@@ -7,7 +7,7 @@
   "use strict";
 
   var KEY = "sr_theme_v2";
-  var DEFAULTS = { mode: "light", accent: "blue", card: "glass", radius: "md", bloom: "glacier" };
+  var DEFAULTS = { mode: "light", accent: "blue", card: "glass", radius: "md", bloom: "glacier", level: 58 };
   var RADII = { sm: 12, md: 20, lg: 28 };
   var ACCENTS = {
     blue: { light: "#1A73E8", dark: "#7CBCFF" },
@@ -46,10 +46,11 @@
         accent: ACCENTS[t.accent] ? t.accent : DEFAULTS.accent,
         card: (t.card === "line" || t.card === "soft" || t.card === "glass") ? t.card : DEFAULTS.card,
         radius: RADII[t.radius] ? t.radius : DEFAULTS.radius,
-        bloom: BLOOMS[t.bloom] ? t.bloom : DEFAULTS.bloom
+        bloom: BLOOMS[t.bloom] ? t.bloom : DEFAULTS.bloom,
+        level: (typeof t.level === "number" && isFinite(t.level)) ? Math.max(0, Math.min(100, Math.round(t.level))) : DEFAULTS.level
       };
     } catch (e) {
-      return { mode: DEFAULTS.mode, accent: DEFAULTS.accent, card: DEFAULTS.card, radius: DEFAULTS.radius, bloom: DEFAULTS.bloom };
+      return { mode: DEFAULTS.mode, accent: DEFAULTS.accent, card: DEFAULTS.card, radius: DEFAULTS.radius, bloom: DEFAULTS.bloom, level: DEFAULTS.level };
     }
   }
 
@@ -69,6 +70,9 @@
     root.style.setProperty("--bloom-1", b.colors[0]);
     root.style.setProperty("--bloom-2", b.colors[1]);
     root.style.setProperty("--bloom-3", b.colors[2]);
+    var lv = (typeof t.level === "number" && isFinite(t.level)) ? Math.max(0, Math.min(100, t.level)) : DEFAULTS.level;
+    root.style.setProperty("--bloom-opacity", (lv / 100).toFixed(3));
+    root.style.setProperty("--bloom-opacity-dark", (lv / 100 * 0.6).toFixed(3));
     var rad = RADII[t.radius] || RADII.md;
     root.style.setProperty("--radius", rad + "px");
     root.style.setProperty("--radius-sm", Math.max(6, rad - 8) + "px");
@@ -82,6 +86,26 @@
   function toast(msg) {
     if (window.SR_TOAST) window.SR_TOAST(msg);
   }
+
+  function broadcast(name, detail) {
+    try { document.dispatchEvent(new CustomEvent(name, { detail: detail || null })); } catch (e) {}
+  }
+
+  /* 给玻璃滑杆等外部控件用的主题接口 */
+  window.SR_THEME = {
+    get: function () {
+      return { mode: theme.mode, accent: theme.accent, card: theme.card, radius: theme.radius, bloom: theme.bloom, level: theme.level };
+    },
+    setLevel: function (v) {
+      v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+      if (v === theme.level) return theme.level;
+      theme.level = v;
+      apply(theme);
+      save(theme);
+      broadcast("sr-theme-level", { level: v });
+      return v;
+    }
+  };
 
   var theme = load();
   var modal = document.getElementById("theme-modal");
@@ -122,16 +146,18 @@
 
   var reset = document.getElementById("theme-reset");
   if (reset) reset.addEventListener("click", function () {
-    theme = { mode: DEFAULTS.mode, accent: DEFAULTS.accent, card: DEFAULTS.card, radius: DEFAULTS.radius, bloom: DEFAULTS.bloom };
+    theme = { mode: DEFAULTS.mode, accent: DEFAULTS.accent, card: DEFAULTS.card, radius: DEFAULTS.radius, bloom: DEFAULTS.bloom, level: DEFAULTS.level };
     apply(theme);
     save(theme);
     sync();
+    broadcast("sr-theme-change", { level: theme.level });
     toast("已恢复默认 · Glacier Mist");
   });
 
   function openModal() {
     sync();
     if (modal.showModal) modal.showModal(); else modal.setAttribute("open", "");
+    broadcast("sr-theme-change", { level: theme.level });
   }
 
   modal.querySelectorAll("[data-close]").forEach(function (b) {

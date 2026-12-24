@@ -21,6 +21,8 @@
   --bloom-1: #A2EFE8;
   --bloom-2: #70C4FA;
   --bloom-3: #4E8BFF;
+  --bloom-opacity: 0.58;
+  --bloom-opacity-dark: 0.348;
   --surface: rgba(255, 255, 255, 0.66);
   --surface-2: rgba(255, 255, 255, 0.44);
   --line: rgba(60, 60, 67, 0.10);

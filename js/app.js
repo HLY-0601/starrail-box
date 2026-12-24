@@ -12,7 +12,7 @@
     return;
   }
   var ROUTER = window.SR_ROUTER;
-  var APP_VERSION = "3.6";
+  var APP_VERSION = "3.7";
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -89,7 +89,7 @@
     };
     Object.keys(map).forEach(function (id) { if ($(id)) $(id).textContent = map[id]; });
     ["side-version", "side-version-right"].forEach(function (id) {
-      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.6";
+      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.7";
     });
 
     var box = $("side-featured");
@@ -127,6 +127,9 @@
     function apply() {
       document.documentElement.classList.toggle("side-panels-on", state.left);
       document.documentElement.classList.toggle("side-dash-on", state.right);
+      try {
+        document.dispatchEvent(new CustomEvent("sr-sidechange", { detail: { left: state.left, right: state.right } }));
+      } catch (e) {}
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     apply();

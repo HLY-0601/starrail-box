@@ -6,7 +6,7 @@
    - 其他同源静态资源：先用缓存，后台顺手更新
    改了壳文件后，把 CACHE_VERSION 加 1（例如 v3.1.0 → v3.1.1）
    ============================================================ */
-const CACHE_VERSION = "v3.6.0";
+const CACHE_VERSION = "v3.7.0";
 const CACHE_NAME = "starrail-box-" + CACHE_VERSION;
 
 const SHELL_ASSETS = [
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   "js/theme.js",
   "js/app.js",
   "js/ui.js",
+  "js/glass-controls.js",
   "js/motion.js",
   "data.js",
   "icons/icon-192.png",
