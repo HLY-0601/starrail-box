@@ -97,6 +97,8 @@ def main():
     characters = load_json(src, "characters.json")
     skills = load_json(src, "character_skills.json")
     ranks_all = load_json(src, "character_ranks.json")
+    skill_trees = load_json(src, "character_skill_trees.json")
+    properties = load_json(src, "properties.json")
     light_cones = load_json(src, "light_cones.json")
     lc_ranks = load_json(src, "light_cone_ranks.json")
     relic_sets = load_json(src, "relic_sets.json")
@@ -200,6 +202,55 @@ def main():
             })
         char_ranks.sort(key=lambda x: x["rank"])
 
+        # ===== 行迹：额外能力（有 desc）+ 属性加成（小节点 properties） =====
+        # 部分老角色（如卡芙卡、瓦尔特）有一套加强后的行迹，anchor 会从 Point06 重新开始；
+        # 额外能力全部展示，属性加成只取第一套并合并同类项，避免重复计算。
+        char_traces = []
+        bonus_nodes = []
+        in_first_block = True
+        for tid in c.get("skill_trees", []):
+            t = skill_trees.get(tid)
+            if not t:
+                continue
+            if t.get("anchor") == "Point06" and (char_traces or bonus_nodes):
+                in_first_block = False
+            if t.get("desc"):
+                params = (t.get("params") or [[]])[0]
+                char_traces.append({
+                    "name": t.get("name", ""),
+                    "desc": render_desc(t.get("desc", ""), params),
+                    "icon": use(t.get("icon")),
+                })
+                continue
+            if not in_first_block:
+                continue
+            lv = t.get("levels") or []
+            if lv:
+                for p in lv[-1].get("properties") or []:
+                    bonus_nodes.append((p.get("type", ""), p.get("value", 0), t.get("icon")))
+
+        char_bonus = []
+        bonus_index = {}
+        for ptype, v, icon in bonus_nodes:
+            if ptype not in bonus_index:
+                meta = properties.get(ptype, {})
+                bonus_index[ptype] = {
+                    "name": meta.get("name", ptype),
+                    "total": 0.0,
+                    "percent": bool(meta.get("percent")),
+                    "icon": use(icon or meta.get("icon")),
+                }
+                char_bonus.append(bonus_index[ptype])
+            bonus_index[ptype]["total"] += v
+        for b in char_bonus:
+            v = b.pop("total")
+            if b.pop("percent"):
+                b["value"] = f"{v * 100:.1f}".rstrip("0").rstrip(".") + "%"
+            elif abs(v - round(v)) < 1e-9:
+                b["value"] = str(int(round(v)))
+            else:
+                b["value"] = f"{v:.1f}".rstrip("0").rstrip(".")
+
         out_chars.append({
             "id": cid,
             "name": name,
@@ -210,6 +261,8 @@ def main():
             "icon": use(c.get("icon")),
             "skills": char_skills,
             "ranks": char_ranks,
+            "traces": char_traces,
+            "bonus": char_bonus,
         })
 
     # ===== 光锥 =====
