@@ -11,7 +11,9 @@
 
 ## 使用
 
-先构建，再打开 `dist/index.html`（见下）。`dist/` 为构建产物，已加入 .gitignore，不随仓库提交。
+在线访问：<https://hly-0601.github.io/starrail-box/>
+
+本地先构建，再打开 `dist/index.html`（见下）。`dist/` 为构建产物，已加入 .gitignore，不随仓库提交。
 
 - 直接双击 `dist/index.html`（`file://`）可以看全部内容，但没有 Service Worker 离线缓存。
 - 想完整体验 PWA（可安装、离线、更新提示），用本地 http 服务打开：
@@ -87,7 +89,6 @@ starrail-box/
 
 ## 后续可扩展
 
-- GitHub Pages 线上部署（仓库 Settings → Pages 选 main 分支根目录即可）；
 - 材料页；
 - 玩家面板：接入 MiHoMo API；
 - 抽卡记录：接入 UIGF 字典。
