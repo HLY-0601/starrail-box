@@ -12,7 +12,7 @@
     return;
   }
   var ROUTER = window.SR_ROUTER;
-  var APP_VERSION = "3.5";
+  var APP_VERSION = "3.6";
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -89,7 +89,7 @@
     };
     Object.keys(map).forEach(function (id) { if ($(id)) $(id).textContent = map[id]; });
     ["side-version", "side-version-right"].forEach(function (id) {
-      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.5";
+      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.6";
     });
 
     var box = $("side-featured");

@@ -17,7 +17,10 @@
   --accent-bg: color-mix(in oklab, var(--accent) 13%, transparent);
   --accent-bright: #3291FF;
 
-  --bg: #EDF0F7;
+  --bg: #F7F8FC;
+  --bloom-1: #A2EFE8;
+  --bloom-2: #70C4FA;
+  --bloom-3: #4E8BFF;
   --surface: rgba(255, 255, 255, 0.66);
   --surface-2: rgba(255, 255, 255, 0.44);
   --line: rgba(60, 60, 67, 0.10);

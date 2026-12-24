@@ -1,6 +1,15 @@
 /* 更新记录：每次发版把新条目放到最前面 */
 window.SR_CHANGELOG = [
   {
+    v: "3.6", date: "2026-12-24", title: "Air Bloom 空气感色谱",
+    items: [
+      "画布改成白底 + 三层大团柔焦色云（缓慢漂浮 + 细颗粒噪点），默认 Glacier Mist 冰川薄雾",
+      "显示设置新增 10 组 Air Bloom 氛围：Optimus Peach、Glacier Mist、Sakura Silk、Citrus Sun、Wisteria Air、Matcha Dew、Coral Dawn、Honey Champagne、Lagoon Breeze、Rose Quartz；切换时联动主色并弹出玻璃轻提示",
+      "新增 ⌘K / Ctrl+K 命令面板（右上角放大镜也可打开）：跨角色、外号、光锥、遗器即时检索，支持方向键与回车跳转",
+      "采用 Sonner 风格提示条；新增 js/ui.js，缓存版本更新到 v3.6.0"
+    ]
+  },
+  {
     v: "3.5", date: "2026-12-24", title: "Liquid Glass 玻璃界面",
     items: [
       "按 iOS Liquid Glass 与 Atmospheric Glass 重做表面：浅灰蓝画布 + 冷色光晕，卡片、侧栏、工具栏与弹窗改为半透明磨砂玻璃 + 内高光",

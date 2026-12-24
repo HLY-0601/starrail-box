@@ -1432,3 +1432,240 @@ html[data-theme="dark"][data-card="glass"] .card[aria-pressed="true"] {
   dialog.modal { transform: none; }
   dialog.modal[open] { transform: none; }
 }
+/* ============================================================
+   v3.6 · Air Bloom 空气感色谱 + 设置面板 Color Bloom + ⌘K 命令面板
+   - 白底画布上漂浮 3 层大团柔焦色云（取自 10 张 Air Bloom 色卡）
+   - 设置里可选 10 组氛围；换氛围同时联动主色
+   - 细颗粒噪点压在色云上，模仿印刷感；全部走 CSS，无额外资源
+   ============================================================ */
+html[data-bloom][data-theme] body {
+  background: var(--bg);
+  background-image: none;
+}
+html[data-bloom][data-theme] body::before {
+  content: "";
+  position: fixed;
+  inset: -22%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 36% at 30% 34%, var(--bloom-1) 0%, transparent 66%),
+    radial-gradient(34% 36% at 70% 30%, var(--bloom-2) 0%, transparent 68%),
+    radial-gradient(38% 40% at 56% 68%, var(--bloom-3) 0%, transparent 68%);
+  filter: blur(64px) saturate(118%);
+  opacity: 0.58;
+  transform: translate3d(0, 0, 0);
+  animation: bloomFloat 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+html[data-bloom][data-theme="dark"] body::before {
+  opacity: 0.34;
+  filter: blur(70px) saturate(132%);
+}
+html[data-bloom][data-theme] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-bloom][data-theme="dark"] body::after { mix-blend-mode: screen; opacity: 0.035; }
+@keyframes bloomFloat {
+  0%   { transform: translate3d(-1.5%, -1%, 0) scale(1) rotate(0deg); }
+  50%  { transform: translate3d(1.8%, 1.2%, 0) scale(1.045) rotate(2.5deg); }
+  100% { transform: translate3d(-0.6%, 2%, 0) scale(1.02) rotate(-2deg); }
+}
+
+/* ---- 设置面板：Air Bloom 色卡网格 ---- */
+dialog.modal#theme-modal { width: min(94vw, 500px); }
+dialog.modal#theme-modal .t-row { padding: 0.62rem 0; }
+dialog.modal#theme-modal .bloom-grid { gap: 6px; margin-bottom: 0.35rem; }
+dialog.modal#theme-modal .bloom-opt { padding: 5px 8px; }
+dialog.modal#theme-modal .bloom-orb { width: 34px; height: 34px; }
+.t-row-bloom { border-top: 0; padding-bottom: 0.45rem; }
+.bloom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 0.55rem;
+}
+.bloom-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, var(--line-strong) 55%, transparent);
+  background: color-mix(in oklab, var(--surface) 68%, white);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 8px rgba(25, 40, 80, 0.05);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+html[data-theme="dark"] .bloom-opt {
+  background: color-mix(in oklab, var(--surface) 82%, #0B1022);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.bloom-opt:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--line-strong)); }
+.bloom-opt[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--accent) 68%, white);
+  background: color-mix(in oklab, var(--accent) 10%, color-mix(in oklab, var(--surface) 72%, white));
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--accent) 26%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    0 4px 14px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+.bloom-orb {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background:
+    radial-gradient(46% 46% at 30% 34%, var(--b1) 0%, transparent 72%),
+    radial-gradient(46% 46% at 72% 38%, var(--b2) 0%, transparent 72%),
+    radial-gradient(52% 52% at 56% 74%, var(--b3) 0%, transparent 72%),
+    #FFFFFF;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 2px 7px rgba(40, 50, 80, 0.13);
+}
+.bloom-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bloom-meta b {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bloom-meta small { color: var(--faint); font-size: 10.5px; font-weight: 500; }
+
+/* ---- Sonner 风格：轻提示堆栈 ---- */
+.toast-stack {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 1200;
+  width: max-content;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast-stack .toast {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  pointer-events: auto;
+  opacity: 0;
+  translate: 0 10px;
+  transition: opacity 0.22s ease, translate 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  background: color-mix(in oklab, var(--text) 90%, transparent);
+  color: var(--surface);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 34px rgba(8, 16, 40, 0.26);
+}
+html[data-theme="dark"] .toast-stack .toast { color: #101528; }
+.toast-stack .toast.show { opacity: 1; translate: 0 0; }
+.toast-stack .toast-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 28%, transparent);
+}
+
+/* ---- ⌘K 命令面板（cmdk 风格） ---- */
+dialog.cmd-modal {
+  width: min(94vw, 560px);
+  max-height: 78vh;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.cmd-inner { display: flex; flex-direction: column; max-height: 78vh; min-height: 0; }
+.cmd-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cmd-head svg { width: 18px; height: 18px; color: var(--faint); flex: none; }
+.cmd-head input {
+  flex: 1; min-width: 0;
+  border: 0; outline: none; background: transparent;
+  color: var(--text); font: inherit; font-size: 15px; font-weight: 500;
+}
+.cmd-head input::placeholder { color: var(--faint); }
+kbd {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; padding: 2px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--faint);
+  font: 600 10.5px/1.4 var(--font);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.cmd-list { overflow-y: auto; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.cmd-group {
+  padding: 8px 10px 4px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
+  color: var(--faint); text-transform: uppercase;
+}
+.cmd-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 7px 10px;
+  border: 0; border-radius: 12px;
+  background: transparent; color: var(--text);
+  font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.cmd-item img {
+  width: 30px; height: 30px; border-radius: 9px; flex: none;
+  object-fit: cover; background: var(--surface-2);
+}
+.cmd-item .cmd-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd-item .cmd-sub { color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd-item .cmd-kind { margin-left: auto; flex: none; color: var(--faint); font-size: 11px; }
+.cmd-item[aria-selected="true"] {
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, transparent);
+}
+.cmd-item[aria-selected="true"] .cmd-kind { color: var(--accent); font-weight: 700; }
+.cmd-empty { padding: 28px 12px; text-align: center; color: var(--faint); font-size: 13px; }
+.cmd-foot {
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--faint); font-size: 11px;
+  background: color-mix(in oklab, var(--surface-2) 60%, transparent);
+}
+.cmd-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.cmd-foot #cmd-count { margin-left: auto; }
+
+@media (max-width: 640px) {
+  .bloom-grid { gap: 6px; }
+  .bloom-opt { padding: 6px 7px; gap: 8px; border-radius: 14px; }
+  .bloom-orb { width: 32px; height: 32px; }
+  .bloom-meta b { font-size: 10.8px; }
+  .bloom-meta small { font-size: 10px; }
+  .cmd-foot span:first-child { display: none; }
+}
+@media (max-width: 1199px) {
+  dialog.cmd-modal {
+    margin: auto;
+    width: min(94vw, 560px);
+    max-width: 560px;
+    border-radius: 24px;
+    transform: translateY(0) scale(1);
+  }
+  @starting-style { dialog.cmd-modal[open] { opacity: 0; transform: translateY(10px) scale(0.98); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-bloom][data-theme] body::before { animation: none; }
+  .toast-stack .toast { transition: none; }
+}
