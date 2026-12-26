@@ -77,6 +77,22 @@
       hay: norm(s.name + " " + sub + " 遗器 套装")
     });
   });
+  (D.teams || []).forEach(function (t) {
+    var names = (t.members || []).map(function (m) {
+      var c = (D.characters || []).find(function (x) { return x.id === m.id; });
+      return c ? c.name : "";
+    }).filter(Boolean);
+    var first = (t.members || []).reduce(function (found, m) {
+      if (found) return found;
+      return (D.characters || []).find(function (x) { return x.id === m.id; }) || null;
+    }, null);
+    var sub = [t.tier, t.archetype, names.join(" / ")].filter(Boolean).join(" · ");
+    push(ALL, {
+      view: "teams", id: t.id, kind: "配队", kindShort: "配队",
+      name: t.name, sub: sub, icon: first ? first.icon : "",
+      hay: norm(t.name + " " + sub + " " + (t.tags || []).join(" ") + " " + names.join(" ") + " 配队 阵容")
+    });
+  });
 
   function norm(s) {
     s = String(s == null ? "" : s);
@@ -115,7 +131,7 @@
     rows = list;
     if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
     if (!rows.length) {
-      listEl.innerHTML = '<div class="cmd-empty">没有找到匹配的角色、光锥或遗器</div>';
+      listEl.innerHTML = '<div class="cmd-empty">没有找到匹配的角色、光锥、遗器或配队</div>';
       if (countEl) countEl.textContent = "0 条结果";
       return;
     }

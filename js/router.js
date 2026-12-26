@@ -4,13 +4,14 @@
      #/characters            #/characters/<角色ID>
      #/lightcones            #/lightcones/<光锥ID>
      #/relics                #/relics/<套装ID>
+     #/teams                 #/teams/<配队ID>
    旧链接兼容：#chars / #cones / #relics / #<角色ID>
    ============================================================ */
 (function () {
   "use strict";
 
-  var ROUTE_TO_VIEW = { characters: "chars", lightcones: "cones", relics: "relics" };
-  var VIEW_TO_ROUTE = { chars: "characters", cones: "lightcones", relics: "relics" };
+  var ROUTE_TO_VIEW = { characters: "chars", lightcones: "cones", relics: "relics", teams: "teams" };
+  var VIEW_TO_ROUTE = { chars: "characters", cones: "lightcones", relics: "relics", teams: "teams" };
   var DEFAULT_VIEW = "chars";
 
   function build(view, id) {
@@ -30,7 +31,7 @@
       return { view: ROUTE_TO_VIEW[head], id: id, legacy: false };
     }
     // 旧版：#cones / #relics / #chars
-    if (head === "chars" || head === "cones" || head === "relics") {
+    if (head === "chars" || head === "cones" || head === "relics" || head === "teams") {
       return { view: head, id: id, legacy: true };
     }
     // 旧版：#1003 直接定位角色

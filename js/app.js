@@ -12,7 +12,7 @@
     return;
   }
   var ROUTER = window.SR_ROUTER;
-  var APP_VERSION = "3.7";
+  var APP_VERSION = "3.8";
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -77,19 +77,21 @@
   }
 
   // ===== 顶部信息与左右侧栏 =====
+  var teamsData = D.teams || [];
   $("scope").textContent =
     "共 " + D.characters.length + " 名角色 · " + D.lightCones.length + " 张光锥 · " +
-    D.relicSets.length + " 套遗器 · 数据版本 " + D.version;
+    D.relicSets.length + " 套遗器 · " + teamsData.length + " 套配队 · 数据版本 " + D.version;
   $("ver").textContent = D.version;
 
   (function initSideInfo() {
     var map = {
       "stat-chars": D.characters.length, "stat-cones": D.lightCones.length, "stat-relics": D.relicSets.length,
-      "side-c-count": D.characters.length, "side-l-count": D.lightCones.length, "side-r-count": D.relicSets.length
+      "side-c-count": D.characters.length, "side-l-count": D.lightCones.length, "side-r-count": D.relicSets.length,
+      "side-t-count": teamsData.length
     };
     Object.keys(map).forEach(function (id) { if ($(id)) $(id).textContent = map[id]; });
     ["side-version", "side-version-right"].forEach(function (id) {
-      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.7";
+      if ($(id)) $(id).innerHTML = "数据版本 " + esc(D.version) + "<br>星穹铁道图鉴 v3.8";
     });
 
     var box = $("side-featured");
@@ -114,6 +116,21 @@
     box.querySelectorAll(".side-quick").forEach(function (b) {
       b.addEventListener("click", function () { ROUTER.navigate(b.dataset.view, b.dataset.id); });
     });
+
+    var teamBox = $("side-teams");
+    if (teamBox && teamsData.length) {
+      teamBox.innerHTML = teamsData.slice(0, 3).map(function (t) {
+        var first = t.members && t.members.length ? D.characters.find(function (c) { return c.id === t.members[0].id; }) : null;
+        return '<button type="button" class="side-quick" data-team-id="' + esc(t.id) + '">' +
+          (first ? '<img src="' + esc(first.icon) + '" alt="">' : "") +
+          '<span class="sq-main"><span class="sq-name">' + esc(t.name) + '</span>' +
+          '<span class="sq-sub">' + esc(t.tier + " · " + t.archetype) + "</span></span>" +
+          '<span class="sq-arrow" aria-hidden="true">›</span></button>';
+      }).join("");
+      teamBox.querySelectorAll(".side-quick").forEach(function (b) {
+        b.addEventListener("click", function () { ROUTER.navigate("teams", b.dataset.teamId); });
+      });
+    }
   })();
 
   (function initSidePanels() {
@@ -152,9 +169,9 @@
   });
 
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".nav-tab"));
-  var views = { chars: $("view-chars"), cones: $("view-cones"), relics: $("view-relics") };
-  var VIEW_TITLE = { chars: "角色", cones: "光锥", relics: "遗器" };
-  var PAGE_TITLE = { chars: "角色图鉴", cones: "光锥图鉴", relics: "遗器图鉴" };
+  var views = { chars: $("view-chars"), cones: $("view-cones"), relics: $("view-relics"), teams: $("view-teams") };
+  var VIEW_TITLE = { chars: "角色", cones: "光锥", relics: "遗器", teams: "配队" };
+  var PAGE_TITLE = { chars: "角色图鉴", cones: "光锥图鉴", relics: "遗器图鉴", teams: "队伍配对" };
   var activeView = "chars";
 
   function setView(name) {
@@ -510,6 +527,177 @@
   $("r-close").addEventListener("click", function () { closeBySheet("relics"); });
   rBackdrop.addEventListener("click", function () { closeBySheet("relics"); });
 
+
+  // ================= 队伍配对 =================
+  var teamList = teamsData;
+  var tState = { q: "", arch: "", selected: null };
+  var tInsp = $("t-inspector"), tBackdrop = $("t-backdrop");
+  var tBody = $("t-body");
+  if (!teamList.length) {
+    if ($("t-empty")) $("t-empty").textContent = "暂无配队数据。";
+  }
+
+  var archMap = {};
+  teamList.forEach(function (t) { if (t.archetype) archMap[t.archetype] = { name: t.archetype }; });
+  if ($("t-arch")) fillSelect($("t-arch"), archMap);
+
+  function teamChar(id) {
+    return D.characters.find(function (c) { return c.id === id; });
+  }
+
+  function tierClass(tier) {
+    var t = String(tier || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return "tier-" + (t || "t1");
+  }
+
+  function teamMembers(team) {
+    return (team.members || []).map(function (m) {
+      return { member: m, char: teamChar(m.id) };
+    }).filter(function (x) { return !!x.char; });
+  }
+
+  function teamSearchText(team) {
+    var parts = [team.name, team.archetype, team.summary, (team.tags || []).join(" "), team.alternatives || ""];
+    (team.members || []).forEach(function (m) {
+      var c = teamChar(m.id);
+      if (c) parts.push(c.name, (c.aliases || []).join(" "), m.role, m.note);
+    });
+    return parts.join(" ").toLowerCase();
+  }
+
+  function tFiltered() {
+    var q = tState.q.trim().toLowerCase();
+    return teamList.filter(function (team) {
+      if (tState.arch && team.archetype !== tState.arch) return false;
+      if (q && teamSearchText(team).indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+
+  function syncTeamPressed() {
+    $("t-grid").querySelectorAll(".team-card").forEach(function (el) {
+      el.setAttribute("aria-pressed", el.dataset.id === tState.selected ? "true" : "false");
+    });
+  }
+
+  function renderTeams() {
+    var list = tFiltered();
+    $("t-count").textContent = "显示 " + list.length + " / " + teamList.length;
+    var grid = $("t-grid");
+    grid.innerHTML = "";
+    if (!list.length) { grid.appendChild(emptyBlock(resetTeamFilters)); return; }
+
+    var frag = document.createDocumentFragment();
+    list.forEach(function (team) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card team-card";
+      btn.dataset.id = team.id;
+      btn.setAttribute("aria-pressed", tState.selected === team.id ? "true" : "false");
+      var members = teamMembers(team);
+      var first = members.length ? members[0].char : null;
+      if (first) {
+        var e0 = D.elements[first.element] || {};
+        btn.style.setProperty("--el", e0.color || "#fff");
+      }
+      var avatars = members.map(function (x) {
+        var c = x.char, e = D.elements[c.element] || {};
+        return '<span class="team-ava" title="' + esc(x.member.role + " · " + c.name) + '">' +
+          '<img src="' + esc(c.icon) + '" alt="' + esc(c.name) + '" loading="lazy">' +
+          (e.icon ? '<img class="team-el" src="' + esc(e.icon) + '" alt="' + esc(e.name || "") + '">' : "") +
+        "</span>";
+      }).join("");
+      var tags = (team.tags || []).map(function (tag) {
+        return '<span class="team-tag">' + esc(tag) + "</span>";
+      }).join("");
+      btn.innerHTML =
+        '<span class="team-card-head">' +
+          '<span class="team-tier ' + tierClass(team.tier) + '">' + esc(team.tier) + "</span>" +
+          '<span class="team-arch">' + esc(team.archetype) + "</span>" +
+        "</span>" +
+        '<span class="team-card-name">' + esc(team.name) + "</span>" +
+        '<span class="team-card-sum">' + esc(team.summary) + "</span>" +
+        '<span class="team-avas">' + avatars + "</span>" +
+        '<span class="team-tags">' + tags + "</span>";
+      btn.addEventListener("click", function () { teamClick(team.id, btn); });
+      frag.appendChild(btn);
+    });
+    grid.appendChild(frag);
+  }
+
+  function showTeam(id) {
+    var team = teamList.find(function (t) { return t.id === id; });
+    if (!team) return;
+    tState.selected = id;
+    syncTeamPressed();
+    $("t-empty").hidden = true;
+    tBody.hidden = false;
+    var members = teamMembers(team);
+    if (members.length) {
+      var e0 = D.elements[members[0].char.element] || {};
+      tInsp.style.setProperty("--el", e0.color || "#fff");
+    }
+    var tags = (team.tags || []).map(function (tag) { return '<span class="team-tag">' + esc(tag) + "</span>"; }).join("");
+    var roster = members.map(function (x) {
+      var c = x.char, m = x.member, e = D.elements[c.element] || {}, p = D.paths[c.path] || {};
+      return '<li class="team-member">' +
+        '<button type="button" class="team-char" data-char-id="' + esc(c.id) + '" title="查看 ' + esc(c.name) + ' 的角色图鉴">' +
+          '<img src="' + esc(c.icon) + '" alt="">' +
+          '<span class="tm-main">' +
+            '<span class="tm-top"><span class="tm-role">' + esc(m.role) + '</span>' +
+            '<span class="tm-name">' + esc(c.name) + '</span>' +
+            '<span class="tm-sub">' + (e.icon ? '<img src="' + esc(e.icon) + '" alt="">' : "") + esc([e.name, p.name].filter(Boolean).join(" · ")) + '</span></span>' +
+            '<span class="tm-note">' + esc(m.note) + "</span>" +
+          "</span>" +
+          '<span class="tm-arrow" aria-hidden="true">›</span>' +
+        "</button></li>";
+    }).join("");
+    var notes = (team.notes || []).map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
+    tBody.innerHTML =
+      '<div class="team-detail-head">' +
+        '<div class="team-detail-badges">' +
+          '<span class="team-tier ' + tierClass(team.tier) + '">' + esc(team.tier) + "</span>" +
+          '<span class="team-arch">' + esc(team.archetype) + "</span>" +
+        "</div>" +
+        "<h2>" + esc(team.name) + "</h2>" +
+        '<p class="team-detail-sum">' + esc(team.summary) + "</p>" +
+        '<div class="team-tags">' + tags + "</div>" +
+      "</div>" +
+      '<h3 class="d-sec">阵容站位</h3>' +
+      '<ul class="team-roster">' + roster + "</ul>" +
+      (team.alternatives ? '<h3 class="d-sec">替换建议</h3><p class="team-alt">' + esc(team.alternatives) + "</p>" : "") +
+      (notes ? '<h3 class="d-sec">操作要点</h3><ol class="team-notes">' + notes + "</ol>" : "") +
+      '<p class="team-meta">适用版本 ' + esc(team.version || D.version || "4.8") + (D.teamsUpdatedAt ? " · 配队更新于 " + esc(D.teamsUpdatedAt) : "") + "</p>";
+    if (isMobile()) openSheet(tInsp, tBackdrop);
+  }
+
+  function clearTeamView() {
+    tState.selected = null;
+    syncTeamPressed();
+    tBody.hidden = true;
+    tBody.innerHTML = "";
+    $("t-empty").hidden = false;
+    closeSheet(tInsp, tBackdrop);
+  }
+
+  function resetTeamFilters() {
+    tState.q = "";
+    tState.arch = "";
+    if ($("t-q")) $("t-q").value = "";
+    if ($("t-arch")) $("t-arch").value = "";
+    renderTeams();
+  }
+
+  if ($("t-q")) $("t-q").addEventListener("input", function (ev) { tState.q = ev.target.value; renderTeams(); });
+  if ($("t-arch")) $("t-arch").addEventListener("change", function (ev) { tState.arch = ev.target.value; renderTeams(); });
+  if ($("t-close")) $("t-close").addEventListener("click", function () { closeBySheet("teams"); });
+  if (tBackdrop) tBackdrop.addEventListener("click", function () { closeBySheet("teams"); });
+  if (tBody) tBody.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest(".team-char") : null;
+    if (!b) return;
+    ROUTER.navigate("chars", b.dataset.charId);
+  });
+
   // ===== 导航：标签 / 卡片 / 关闭弹层全部走哈希路由 =====
   var focusAfterRoute = null;
 
@@ -518,9 +706,14 @@
     ROUTER.navigate(view, id);
   }
 
+  function teamClick(id, btn) {
+    focusAfterRoute = btn;
+    ROUTER.navigate("teams", id);
+  }
+
   function closeBySheet(view) {
-    var map = { chars: "c-grid", cones: "l-grid", relics: "r-grid" };
-    var sel = { chars: cState.selected, cones: lState.selected, relics: rState.selected }[view];
+    var map = { chars: "c-grid", cones: "l-grid", relics: "r-grid", teams: "t-grid" };
+    var sel = { chars: cState.selected, cones: lState.selected, relics: rState.selected, teams: tState.selected }[view];
     focusAfterRoute = sel ? $(map[view]).querySelector('[data-id="' + sel + '"]') : null;
     ROUTER.navigate(view, null);
   }
@@ -539,7 +732,7 @@
       history.replaceState(null, "", ROUTER.build(view, id));
     }
 
-    var dataset = view === "chars" ? D.characters : view === "cones" ? D.lightCones : D.relicSets;
+    var dataset = view === "chars" ? D.characters : view === "cones" ? D.lightCones : view === "teams" ? teamList : D.relicSets;
     if (id && !dataset.some(function (x) { return x.id === id; })) {
       id = null;
       history.replaceState(null, "", ROUTER.build(view, null));
@@ -548,13 +741,16 @@
     setView(view);
 
     if (view === "chars") {
-      clearConeView(); clearRelicView();
+      clearConeView(); clearRelicView(); clearTeamView();
       if (id) showChar(id); else clearCharView();
     } else if (view === "cones") {
-      clearCharView(); clearRelicView();
+      clearCharView(); clearRelicView(); clearTeamView();
       if (id) showCone(id); else clearConeView();
+    } else if (view === "teams") {
+      clearCharView(); clearConeView(); clearRelicView();
+      if (id) showTeam(id); else clearTeamView();
     } else {
-      clearCharView(); clearConeView();
+      clearCharView(); clearConeView(); clearTeamView();
       if (id) showRelic(id); else clearRelicView();
     }
 
@@ -602,6 +798,7 @@
   enableSheetDrag(cInsp.querySelector(".sheet-handle"), cInsp, "chars");
   enableSheetDrag(lInsp.querySelector(".sheet-handle"), lInsp, "cones");
   enableSheetDrag(rInsp.querySelector(".sheet-handle"), rInsp, "relics");
+  if (tInsp && tInsp.querySelector(".sheet-handle")) enableSheetDrag(tInsp.querySelector(".sheet-handle"), tInsp, "teams");
 
   // Esc 关闭手机弹层（桌面端无弹层；dialog 自己处理 Esc）
   document.addEventListener("keydown", function (ev) {
@@ -610,6 +807,7 @@
     if (cInsp.classList.contains("open")) closeBySheet("chars");
     else if (lInsp.classList.contains("open")) closeBySheet("cones");
     else if (rInsp.classList.contains("open")) closeBySheet("relics");
+    else if (tInsp && tInsp.classList.contains("open")) closeBySheet("teams");
   });
 
   // ===== 更新记录 =====
@@ -643,6 +841,7 @@
   renderChars();
   renderCones();
   renderRelics();
+  renderTeams();
   window.addEventListener("hashchange", applyRoute);
   applyRoute();
 
