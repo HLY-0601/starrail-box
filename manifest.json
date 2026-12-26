@@ -1,14 +1,14 @@
 {
   "name": "星穹铁道图鉴",
   "short_name": "星铁图鉴",
-  "description": "崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥与遗器套装。纯静态，离线可用。",
+  "description": "崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥、遗器套装与 4.8 队伍配对。纯静态，离线可用。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0e1218",
-  "theme_color": "#0e1218",
+  "background_color": "#EDF0F7",
+  "theme_color": "#F7F8FC",
   "icons": [
     {
       "src": "icons/icon-192.png",

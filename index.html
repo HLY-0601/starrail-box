@@ -1,35 +1,81 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark" data-card="line">
+<html lang="zh-CN" data-theme="light" data-card="glass" data-bloom="glacier" class="side-panels-on side-dash-on">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>星穹铁道图鉴</title>
-<meta name="description" content="崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥与遗器套装。纯静态，可离线安装。">
-<meta name="theme-color" content="#0e1218">
+<meta name="description" content="崩坏：星穹铁道粉丝图鉴：角色技能、星魂、行迹，光锥、遗器套装与 4.8 队伍配对。纯静态，可离线安装。">
+<meta name="theme-color" content="#F7F8FC">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="星铁图鉴">
 <script>
-/* 首屏绘制前先套用换装设置（与 js/theme.js 同一个 localStorage key），避免闪一下原色 */
+/* 首屏绘制前套用换装设置、左右面板开关（与 js/theme.js、js/app.js 同一份 localStorage key），避免闪烁 */
 (function () {
+  var r = document.documentElement;
   try {
-    var t = JSON.parse(localStorage.getItem("sr_theme_v1") || "{}") || {};
-    var r = document.documentElement;
-    var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : "dark";
+    var t = JSON.parse(localStorage.getItem("sr_theme_v2") || "{}") || {};
+    var mqDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var mode = (t.mode === "light" || t.mode === "dark") ? t.mode : (t.mode === "auto" ? (mqDark ? "dark" : "light") : "light");
     r.setAttribute("data-theme", mode);
-    r.setAttribute("data-card", (t.card === "soft" || t.card === "glass") ? t.card : "line");
-    var radii = { sm: 8, md: 12, lg: 18 };
-    var rad = radii[t.radius] || 12;
+    r.setAttribute("data-card", (t.card === "line" || t.card === "soft" || t.card === "glass") ? t.card : "glass");
+    var radii = { sm: 12, md: 20, lg: 28 };
+    var rad = radii[t.radius] || 20;
     r.style.setProperty("--radius", rad + "px");
-    r.style.setProperty("--radius-sm", Math.max(4, rad - 4) + "px");
-    r.style.setProperty("--radius-lg", (rad + 6) + "px");
-    var acc = { gold: "#d9b877", blue: "#7f96ff", jade: "#58b89c", sakura: "#e08ab0", ember: "#eb9460", violet: "#a593f5" };
-    r.style.setProperty("--accent", acc[t.accent] || "#d9b877");
-  } catch (e) {}
+    r.style.setProperty("--radius-sm", Math.max(6, rad - 8) + "px");
+    r.style.setProperty("--radius-lg", (rad + 8) + "px");
+    var acc = {
+      blue: { light: "#1A73E8", dark: "#7CBCFF" },
+      gold: { light: "#A67C1A", dark: "#F0C96A" },
+      jade: { light: "#138A72", dark: "#5FD0B4" },
+      sakura: { light: "#B83E73", dark: "#FF8FBE" },
+      ember: { light: "#C25E1E", dark: "#FF9E66" },
+      violet: { light: "#5E46C8", dark: "#AC9BFF" },
+      peach: { light: "#B8543D", dark: "#FFB19D" },
+      citrus: { light: "#A95314", dark: "#FFB37A" },
+      coral: { light: "#B04E3B", dark: "#FF9D8A" },
+      honey: { light: "#936025", dark: "#F0C48F" },
+      lagoon: { light: "#1475A8", dark: "#7AD5FF" },
+      quartz: { light: "#AD4568", dark: "#FF9DB5" }
+    };
+    var a = acc[t.accent] || acc.blue;
+    r.style.setProperty("--accent", a[mode] || a.light);
+    var blooms = {
+      peach: ["#FFABAB", "#FE9E8E", "#FB9D6A"],
+      glacier: ["#A2EFE8", "#70C4FA", "#4E8BFF"],
+      sakura: ["#FFD8E2", "#FAA6C4", "#E97EA6"],
+      citrus: ["#FFE89B", "#FFBA70", "#FA845E"],
+      wisteria: ["#F7C2E4", "#C6A8FC", "#87A8FF"],
+      matcha: ["#E3F4A0", "#96E0AA", "#4FC098"],
+      coral: ["#B2DAFF", "#FFB0BA", "#FC9272"],
+      honey: ["#F8E6C6", "#EBC194", "#D69470"],
+      lagoon: ["#C0F4DC", "#68D4DA", "#3B92E8"],
+      quartz: ["#E6CCFA", "#F8AEBA", "#EE7F76"]
+    };
+    var bk = blooms[t.bloom] ? t.bloom : "glacier";
+    r.setAttribute("data-bloom", bk);
+    r.style.setProperty("--bloom-1", blooms[bk][0]);
+    r.style.setProperty("--bloom-2", blooms[bk][1]);
+    r.style.setProperty("--bloom-3", blooms[bk][2]);
+    var lv = (typeof t.level === "number" && isFinite(t.level)) ? Math.max(0, Math.min(100, t.level)) : 58;
+    r.style.setProperty("--bloom-opacity", (lv / 100).toFixed(3));
+    r.style.setProperty("--bloom-opacity-dark", (lv / 100 * 0.6).toFixed(3));
+    var s = JSON.parse(localStorage.getItem("sr_side_v1") || "{}") || {};
+    r.classList.toggle("side-panels-on", s.left !== false);
+    r.classList.toggle("side-dash-on", s.right !== false);
+  } catch (e) {
+    r.setAttribute("data-theme", "light");
+    r.setAttribute("data-card", "glass");
+    r.setAttribute("data-bloom", "glacier");
+    r.style.setProperty("--accent", "#1A73E8");
+    r.style.setProperty("--bloom-1", "#A2EFE8");
+    r.style.setProperty("--bloom-2", "#70C4FA");
+    r.style.setProperty("--bloom-3", "#4E8BFF");
+  }
 })();
 </script>
 <link rel="stylesheet" href="font.css">
@@ -37,30 +83,112 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div class="app">
-  <header class="masthead">
-    <div class="masthead-left">
-      <div class="title-line">
-        <h1 class="ts-title">星穹铁道图鉴</h1>
-        <button class="ver-pill" id="open-log" type="button" title="更新记录">v3.3</button>
-      </div>
-      <p class="scope" id="scope">数据加载中…</p>
+<aside id="side-left" class="side-panel side-left" aria-label="图鉴导航">
+  <div class="side-panel-title">
+    <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    图鉴导航
+    <button class="side-panel-close" type="button" data-close-side="left" aria-label="收起图鉴导航" title="收起">×</button>
+  </div>
+  <div class="side-group-title">图鉴</div>
+  <nav class="side-nav" aria-label="图鉴分类">
+    <button class="nav-tab side-link" type="button" data-view="chars" aria-selected="true">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
+      <span>角色图鉴</span><span class="side-count" id="side-c-count">97</span>
+    </button>
+    <button class="nav-tab side-link" type="button" data-view="cones" aria-selected="false">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      <span>光锥图鉴</span><span class="side-count" id="side-l-count">174</span>
+    </button>
+    <button class="nav-tab side-link" type="button" data-view="relics" aria-selected="false">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg>
+      <span>遗器图鉴</span><span class="side-count" id="side-r-count">64</span>
+    </button>
+    <button class="nav-tab side-link" type="button" data-view="teams" aria-selected="false">
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 20c.7-3.7 2.8-5.5 5.5-5.5s4.8 1.8 5.5 5.5M14 20c.3-2.4 1.3-3.9 3-4.4 1.8.4 3 2 3.4 4.4"/></svg>
+      <span>队伍配对</span><span class="side-count" id="side-t-count">8</span>
+    </button>
+  </nav>
+  <div class="side-sep"></div>
+  <div class="side-group-title">工具</div>
+  <nav class="side-nav" aria-label="工具">
+    <button class="side-link" type="button" data-open-log>
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+      <span>更新记录</span>
+    </button>
+    <button class="side-link" type="button" data-open-theme>
+      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>显示设置</span>
+    </button>
+  </nav>
+  <div class="side-version" id="side-version">数据版本 —<br>星穹铁道图鉴 v3.8</div>
+</aside>
+
+<aside id="side-right" class="side-panel side-right" aria-label="数据速览">
+  <div class="side-panel-title">
+    <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+    数据速览
+    <button class="side-panel-close" type="button" data-close-side="right" aria-label="收起数据速览" title="收起">×</button>
+  </div>
+  <section class="side-card">
+    <h3>图鉴数据</h3>
+    <div class="side-stats">
+      <div class="side-stat"><b id="stat-chars">97</b><span>角色</span></div>
+      <div class="side-stat"><b id="stat-cones">174</b><span>光锥</span></div>
+      <div class="side-stat"><b id="stat-relics">64</b><span>遗器</span></div>
     </div>
-    <div class="masthead-right">
-      <button class="icon-btn" id="open-theme" type="button" aria-label="换装" title="换装">
+  </section>
+  <section class="side-card">
+    <h3>4.8 联动</h3>
+    <p class="side-note">2026-12-23 上线，持续至 2 月 1 日。艾莲、耀嘉音与两张联动光锥已收录。</p>
+    <div class="side-quick-list" id="side-featured"></div>
+  </section>
+  <section class="side-card">
+    <h3>4.8 配队速览</h3>
+    <p class="side-note">按流派整理的 8 套阵容，点击直达站位与替换建议。</p>
+    <div class="side-quick-list" id="side-teams"></div>
+  </section>
+  <section class="side-card">
+    <h3>数据来源</h3>
+    <p class="side-note">StarRailRes 索引 + DimbreathBot/TurnBasedGameData 4.8 原始表校对，图标取自 BWIKI。</p>
+  </section>
+  <div class="side-version" id="side-version-right">数据版本 —<br>星穹铁道图鉴 v3.8</div>
+</aside>
+
+<button class="side-reopen-btn" id="side-reopen-left" type="button" title="显示图鉴导航" aria-label="显示图鉴导航">☰</button>
+<button class="side-reopen-btn side-reopen-right" id="side-reopen-right" type="button" title="显示数据速览" aria-label="显示数据速览">◫</button>
+
+<div class="app">
+<div class="app-inner">
+  <header class="page-head">
+    <h1 id="page-title">角色图鉴</h1>
+    <div class="page-head-actions">
+      <button class="icon-btn" id="open-cmd" type="button" aria-label="快速搜索" title="快速搜索（Ctrl / ⌘ K）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path>
+        </svg>
+      </button>
+      <button class="ver-pill" id="open-log" data-open-log type="button" title="更新记录">v3.8 · 更新记录</button>
+      <button class="icon-btn" id="open-theme" data-open-theme type="button" aria-label="显示设置" title="显示设置">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"></path>
           <circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="8" cy="17" r="2"></circle>
         </svg>
       </button>
-      <nav class="tabs" role="tablist" aria-label="图鉴分类">
-        <button class="tab" role="tab" type="button" data-view="chars" aria-selected="true">角色</button>
-        <button class="tab" role="tab" type="button" data-view="cones" aria-selected="false">光锥</button>
-        <button class="tab" role="tab" type="button" data-view="relics" aria-selected="false">遗器</button>
-        <span class="tab-ink" aria-hidden="true"></span>
-      </nav>
     </div>
   </header>
+
+  <div class="info-banner" id="info-banner" role="status">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+    <p id="scope">数据加载中…</p>
+    <button type="button" class="banner-close" id="banner-close" aria-label="关闭提示">×</button>
+  </div>
+
+  <details class="intro-card">
+    <summary>图鉴使用说明</summary>
+    <div class="intro-body">
+      角色支持按命途、属性、星级与名称 / 外号筛选；光锥支持命途与星级筛选；遗器可按套装或部件名搜索；队伍配对按流派筛选，详情含站位、机制、替换建议，角色头像可点进角色图鉴。桌面端点击卡片在右侧查看详情，窄屏从底部弹出，可下拉关闭。数据版本 4.8.0，共 97 名角色、174 张光锥、64 套遗器、8 套配队。
+    </div>
+  </details>
 
   <!-- ================= 角色 ================= -->
   <section class="view" id="view-chars" role="tabpanel" aria-label="角色图鉴">
@@ -163,47 +291,147 @@
     </div>
   </section>
 
+
+  <!-- ================= 队伍配对 ================= -->
+  <section class="view" id="view-teams" role="tabpanel" aria-label="队伍配对" hidden>
+    <section class="toolbar" aria-label="筛选配队">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.2-3.2"></path>
+        </svg>
+        <input id="t-q" type="search" placeholder="搜索队伍、角色或流派" autocomplete="off" aria-label="搜索队伍、角色或流派">
+        <button type="button" class="search-clear" data-clear-for="t-q" aria-label="清空搜索" aria-hidden="true" tabindex="-1">
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><line x1="3" y1="3" x2="9" y2="9"></line><line x1="9" y1="3" x2="3" y2="9"></line></svg>
+        </button>
+      </label>
+      <select id="t-arch" aria-label="按流派筛选">
+        <option value="">全部流派</option>
+      </select>
+      <span class="count" id="t-count" aria-live="polite"></span>
+    </section>
+    <div class="layout">
+      <section class="team-grid" id="t-grid" aria-label="配队列表"></section>
+      <div class="backdrop" id="t-backdrop"></div>
+      <aside class="inspector" id="t-inspector" aria-label="配队详情">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <button class="close-sheet" id="t-close" aria-label="关闭详情">✕</button>
+        <div class="detail-empty" id="t-empty">选择一套配队，查看阵容站位、机制与替换建议。</div>
+        <div id="t-body" hidden></div>
+      </aside>
+    </div>
+  </section>
+
   <footer>
     <span>数据来自开源项目 StarRailRes（游戏版本 <span id="ver">—</span>），素材版权归米哈游所有，本站仅用于非商用粉丝查询。</span>
     <span class="foot-dot">·</span>
-    <button class="link-btn" id="open-log-foot" type="button">更新记录</button>
+    <span>代码以 GPL-3.0 开源</span>
     <span class="foot-dot">·</span>
-    <span>v3.3</span>
+    <button class="link-btn" id="open-log-foot" data-open-log type="button">更新记录</button>
+    <span class="foot-dot">·</span>
+    <span>v3.8</span>
   </footer>
 </div>
+</div>
 
-<!-- ================= 换装 ================= -->
-<dialog class="modal" id="theme-modal" aria-label="换装">
+<nav class="site-dock" aria-label="快捷导航">
+  <button class="nav-tab dock-item" type="button" data-view="chars" aria-selected="true">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg></span>
+    <span class="dock-label">角色</span>
+  </button>
+  <button class="nav-tab dock-item dock-sub" type="button" data-view="cones" aria-selected="false">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+    <span class="dock-label">光锥</span>
+  </button>
+  <button class="nav-tab dock-item dock-sub" type="button" data-view="relics" aria-selected="false">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg></span>
+    <span class="dock-label">遗器</span>
+  </button>
+  <button class="nav-tab dock-item" type="button" data-view="teams" aria-selected="false">
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 20c.7-3.7 2.8-5.5 5.5-5.5s4.8 1.8 5.5 5.5M14 20c.3-2.4 1.3-3.9 3-4.4 1.8.4 3 2 3.4 4.4"/></svg></span>
+    <span class="dock-label">配队</span>
+  </button>
+  <button class="dock-item" type="button" data-open-log>
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg></span>
+    <span class="dock-label">更新记录</span>
+  </button>
+  <button class="dock-item" type="button" data-open-theme>
+    <span class="dock-icon"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></svg></span>
+    <span class="dock-label">显示设置</span>
+  </button>
+</nav>
+
+<!-- ================= 显示设置 ================= -->
+<dialog class="modal" id="theme-modal" aria-label="显示设置">
   <div class="modal-inner">
     <div class="modal-head">
-      <h2>换装</h2>
+      <h2>显示设置</h2>
       <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
     </div>
-    <div class="t-row">
-      <div class="t-label">外观<small>跟随系统，或固定深浅色</small></div>
-      <div class="t-ctrl" data-group="mode" role="group" aria-label="外观">
-        <button class="chip" type="button" data-val="auto" aria-pressed="false">跟随系统</button>
-        <button class="chip" type="button" data-val="dark" aria-pressed="true">深空</button>
-        <button class="chip" type="button" data-val="light" aria-pressed="false">浅色</button>
+    <div class="t-row t-row-bloom">
+      <div class="t-label">Air Bloom 氛围<small>10 组空气感光谱，铺在画布底层，同时联动主色</small></div>
+    </div>
+    <div class="bloom-grid" data-group="bloom" role="group" aria-label="Air Bloom 氛围">
+      <button class="bloom-opt" type="button" data-val="peach" style="--b1:#FFABAB;--b2:#FE9E8E;--b3:#FB9D6A" aria-label="Optimus Peach 蜜桃暖雾" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Optimus Peach</b><small>蜜桃暖雾</small></span></button>
+      <button class="bloom-opt" type="button" data-val="glacier" style="--b1:#A2EFE8;--b2:#70C4FA;--b3:#4E8BFF" aria-label="Glacier Mist 冰川薄雾" aria-pressed="true"><span class="bloom-orb"></span><span class="bloom-meta"><b>Glacier Mist</b><small>冰川薄雾</small></span></button>
+      <button class="bloom-opt" type="button" data-val="sakura" style="--b1:#FFD8E2;--b2:#FAA6C4;--b3:#E97EA6" aria-label="Sakura Silk 樱瓣柔纱" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Sakura Silk</b><small>樱瓣柔纱</small></span></button>
+      <button class="bloom-opt" type="button" data-val="citrus" style="--b1:#FFE89B;--b2:#FFBA70;--b3:#FA845E" aria-label="Citrus Sun 柑橘日光" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Citrus Sun</b><small>柑橘日光</small></span></button>
+      <button class="bloom-opt" type="button" data-val="wisteria" style="--b1:#F7C2E4;--b2:#C6A8FC;--b3:#87A8FF" aria-label="Wisteria Air 紫藤晴空" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Wisteria Air</b><small>紫藤晴空</small></span></button>
+      <button class="bloom-opt" type="button" data-val="matcha" style="--b1:#E3F4A0;--b2:#96E0AA;--b3:#4FC098" aria-label="Matcha Dew 抹茶晨露" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Matcha Dew</b><small>抹茶晨露</small></span></button>
+      <button class="bloom-opt" type="button" data-val="coral" style="--b1:#B2DAFF;--b2:#FFB0BA;--b3:#FC9272" aria-label="Coral Dawn 珊瑚破晓" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Coral Dawn</b><small>珊瑚破晓</small></span></button>
+      <button class="bloom-opt" type="button" data-val="honey" style="--b1:#F8E6C6;--b2:#EBC194;--b3:#D69470" aria-label="Honey Champagne 蜂蜜香槟" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Honey Champagne</b><small>蜂蜜香槟</small></span></button>
+      <button class="bloom-opt" type="button" data-val="lagoon" style="--b1:#C0F4DC;--b2:#68D4DA;--b3:#3B92E8" aria-label="Lagoon Breeze 泻湖微风" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Lagoon Breeze</b><small>泻湖微风</small></span></button>
+      <button class="bloom-opt" type="button" data-val="quartz" style="--b1:#E6CCFA;--b2:#F8AEBA;--b3:#EE7F76" aria-label="Rose Quartz 蔷薇石英" aria-pressed="false"><span class="bloom-orb"></span><span class="bloom-meta"><b>Rose Quartz</b><small>蔷薇石英</small></span></button>
+    </div>
+    <div class="t-row t-row-level">
+      <div class="t-label">氛围浓度<small>拖动液态玻璃透镜，调节色云强度</small></div>
+      <div class="lg-level-wrap">
+        <div class="lg-slider" id="bloom-slider" role="slider" aria-label="Air Bloom 氛围浓度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58" tabindex="0">
+          <div class="lg-track"><div class="lg-fill" id="bloom-slider-fill"></div></div>
+          <div class="lg-thumb" id="bloom-slider-thumb">
+            <span class="lg-refract"></span>
+            <span class="lg-gloss"></span>
+          </div>
+        </div>
+        <output class="lg-slider-val" id="bloom-slider-val">58%</output>
       </div>
     </div>
     <div class="t-row">
-      <div class="t-label">主色<small>页签下划线、选中项与焦点</small></div>
+      <div class="t-label">外观<small>跟随系统，或固定深浅色</small></div>
+      <div class="seg lg-seg" data-group="mode" role="group" aria-label="外观">
+        <button type="button" data-val="light" aria-pressed="true">浅色</button>
+        <button type="button" data-val="dark" aria-pressed="false">深空</button>
+        <button type="button" data-val="auto" aria-pressed="false">自动</button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">主色<small>选中项、焦点与提示条</small></div>
       <div class="t-ctrl" data-group="accent" role="group" aria-label="主色">
-        <button class="swatch" type="button" data-val="gold" style="--sw:#d9b877" aria-label="星金" aria-pressed="true"></button>
-        <button class="swatch" type="button" data-val="blue" style="--sw:#7f96ff" aria-label="群青" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="jade" style="--sw:#58b89c" aria-label="青玉" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="sakura" style="--sw:#e08ab0" aria-label="樱粉" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="ember" style="--sw:#eb9460" aria-label="焰橙" aria-pressed="false"></button>
-        <button class="swatch" type="button" data-val="violet" style="--sw:#a593f5" aria-label="星紫" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="blue" style="--sw:#1A73E8" aria-label="晴空蓝" aria-pressed="true"></button>
+        <button class="swatch" type="button" data-val="gold" style="--sw:#A67C1A" aria-label="琥珀金" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="jade" style="--sw:#138A72" aria-label="青玉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="sakura" style="--sw:#C2477F" aria-label="樱粉" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="ember" style="--sw:#C25E1E" aria-label="橘橙" aria-pressed="false"></button>
+        <button class="swatch" type="button" data-val="violet" style="--sw:#5E46C8" aria-label="星紫" aria-pressed="false"></button>
       </div>
     </div>
     <div class="t-row">
       <div class="t-label">卡片质感</div>
-      <div class="t-ctrl" data-group="card" role="group" aria-label="卡片质感">
-        <button class="chip" type="button" data-val="line" aria-pressed="true">描边</button>
-        <button class="chip" type="button" data-val="soft" aria-pressed="false">柔和</button>
-        <button class="chip" type="button" data-val="glass" aria-pressed="false">玻璃</button>
+      <div class="seg lg-seg" data-group="card" role="group" aria-label="卡片质感">
+        <button type="button" data-val="line" aria-pressed="false">描边</button>
+        <button type="button" data-val="soft" aria-pressed="false">柔和</button>
+        <button type="button" data-val="glass" aria-pressed="true">玻璃</button>
+      </div>
+    </div>
+    <div class="t-row">
+      <div class="t-label">侧栏面板<small>液态玻璃开关 · 左导航 / 右速览</small></div>
+      <div class="lg-switch-group">
+        <span class="lg-switch-item"><span>左栏</span>
+          <button class="lg-switch" type="button" role="switch" id="lg-sw-left" aria-checked="true" aria-label="左侧图鉴导航"><span class="lg-switch-thumb"></span></button>
+        </span>
+        <span class="lg-switch-item"><span>右栏</span>
+          <button class="lg-switch" type="button" role="switch" id="lg-sw-right" aria-checked="true" aria-label="右侧数据速览"><span class="lg-switch-thumb"></span></button>
+        </span>
       </div>
     </div>
     <div class="t-row">
@@ -216,6 +444,23 @@
     </div>
     <div class="t-foot">
       <button class="chip" id="theme-reset" type="button">恢复默认</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ================= 快速搜索（⌘K 命令面板） ================= -->
+<dialog class="modal cmd-modal" id="cmd-modal" aria-label="快速搜索">
+  <div class="cmd-inner">
+    <div class="cmd-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+      <input id="cmd-input" type="search" placeholder="搜索角色、外号、光锥、遗器或配队…" autocomplete="off" spellcheck="false" aria-label="快速搜索" aria-controls="cmd-list">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="cmd-list" id="cmd-list" role="listbox" aria-label="搜索结果"></div>
+    <div class="cmd-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>↵</kbd> 打开</span>
+      <span id="cmd-count"></span>
     </div>
   </div>
 </dialog>
@@ -236,6 +481,8 @@
 <script src="js/router.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/app.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/glass-controls.js"></script>
 <script src="js/motion.js"></script>
 </body>
 </html>

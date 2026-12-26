@@ -319,6 +319,18 @@ def main():
             "pieces": pieces,
         })
 
+    try:
+        with open(os.path.join(ROOT, "teams.json"), encoding="utf-8") as f:
+            team_data = json.load(f)
+    except FileNotFoundError:
+        team_data = {"version": "", "updatedAt": "", "teams": []}
+
+    valid_ids = {c["id"] for c in out_chars}
+    for team in team_data.get("teams", []):
+        missing_ids = [m.get("id") for m in team.get("members", []) if m.get("id") not in valid_ids]
+        if missing_ids:
+            sys.exit(f"teams.json 中配队「{team.get('id')}」引用了不存在的角色 ID：{', '.join(map(str, missing_ids))}")
+
     data = {
         "version": git_version(src),
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
@@ -328,6 +340,8 @@ def main():
         "characters": out_chars,
         "lightCones": out_lcs,
         "relicSets": out_sets,
+        "teams": team_data.get("teams", []),
+        "teamsUpdatedAt": team_data.get("updatedAt", ""),
     }
 
     # 拷贝资源
@@ -345,7 +359,7 @@ def main():
         f.write(";\n")
 
     # 拷贝页面、样式脚本与 PWA 资源
-    for name in ("index.html", "font.css", "OFL.txt", "manifest.json", "service-worker.js"):
+    for name in ("index.html", "font.css", "OFL.txt", "LICENSE", "manifest.json", "service-worker.js"):
         src_file = os.path.join(ROOT, name)
         if os.path.exists(src_file):
             shutil.copy2(src_file, os.path.join(dist, name))
@@ -359,7 +373,7 @@ def main():
         for dp, _, fns in os.walk(dist) for fn in fns
     )
     print(f"角色 {len(out_chars)} 名（跳过未实装占位 {skipped_placeholder} 个）")
-    print(f"光锥 {len(out_lcs)} 张，遗器套装 {len(out_sets)} 套")
+    print(f"光锥 {len(out_lcs)} 张，遗器套装 {len(out_sets)} 套，配队 {len(data['teams'])} 套")
     print(f"资源 {len(used_assets)} 个，缺失 {missing}")
     print(f"产物目录 {dist}（{total_size / 1e6:.1f} MB）")
 

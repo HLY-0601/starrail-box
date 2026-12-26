@@ -77,7 +77,7 @@
   // ============================================================
   // 1. 通用按钮 / 卡片：悬停视差 + 按压回弹
   // ============================================================
-  var MOTION_SELECTOR = ".card, .icon-btn, .ver-pill, .tab, .chip, .swatch, .close-sheet, .empty-grid button, .toast button";
+  var MOTION_SELECTOR = ".card, .icon-btn, .ver-pill, .nav-tab, .side-link, .side-quick, .dock-item, .banner-close, .chip, .swatch, .close-sheet, .empty-grid button, .toast button";
 
   function closestMotion(target) {
     if (!target || !target.closest) return null;
